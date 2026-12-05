@@ -99,6 +99,18 @@ public class TransactionRecord extends BaseEntity {
 		this.descriptionOriginal = descriptionOriginal;
 	}
 
+    public void updateEditableFields(LocalDate date, BigDecimal amount, TransactionType type,
+            String description, Category category) {
+        this.transactionDate = date;
+        this.amount = amount;
+        this.type = type;
+        this.descriptionOriginal = description;
+        this.category = category;
+        this.categorisationConfidence = null;
+        this.categorisationSource = category == null ? CategorisationSource.UNRESOLVED : CategorisationSource.MANUAL;
+        this.needsReview = category == null || type == TransactionType.UNKNOWN;
+    }
+
 	public UserAccount getOwner() { return owner; }
 	public LocalDate getTransactionDate() { return transactionDate; }
 	public BigDecimal getAmount() { return amount; }

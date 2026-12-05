@@ -26,6 +26,8 @@ cd backend
 
 Flyway applies reviewed migrations on startup. V1 creates user ownership, transaction, and category tables and seeds 21 system categories. V2 adds one synthetic local owner for the initial transaction API; it creates no sample transactions. The existing Neon database has a legacy `service_probes` table, so `backend/.env.example` enables a one-time baseline at version 0 before applying V1; that legacy table is preserved. Keep the baseline setting for this existing database, and do not enable it for an unexpected pre-populated schema. The health check itself remains read-only. The old Node backend has been removed; Node.js is not required to run the backend.
 
-The backend currently supports manual transaction creation, retrieval by ID, and paginated listing with filters and search. Authentication, transaction editing and deletion, CSV import, and the frontend are still planned. The current local owner is a development convenience and has no password or authentication flow.
+The backend currently supports manual transaction creation, retrieval by ID, paginated listing with filters and search, update, and deletion. Authentication, CSV import, and the frontend are still planned. The current local owner is a development convenience and has no password or authentication flow.
 
 See [API documentation](docs/API.md) for supported listing filters and pagination. No database migration is required for the listing endpoint.
+
+Manual transaction CRUD and listing are implemented. Update and delete enforce current-owner scoping; see the API documentation for PUT replacement semantics.
