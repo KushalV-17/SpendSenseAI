@@ -60,6 +60,16 @@ The response contains `content` (transaction objects), `page`, `size`, `totalEle
 
 Retrieves a transaction by UUID for the local owner. Returns `404 Not Found` when it does not exist or is not owned by that user.
 
+### `PUT /api/v1/transactions/{id}`
+
+Replaces the editable fields of a transaction owned by the local user. Send the same fields as the create request; date, amount, type, and description are required. Omitted or null optional fields clear the previous merchant, category, account label, or notes. Returns HTTP 200 with the updated transaction.
+
+Category checks are the same as creation. A supplied category is recorded as `MANUAL`; clearing it sets categorisation to `UNRESOLVED`. Updating resets categorisation confidence and recomputes `needsReview` (true when uncategorised or type is `UNKNOWN`). Owner, currency, creation time, and original source are preserved. The response includes the updated timestamp.
+
+### `DELETE /api/v1/transactions/{id}`
+
+Permanently deletes an owned transaction and returns HTTP 204 with no body. Missing transactions and another owner's transactions return HTTP 404 for both update and delete. A repeated delete returns HTTP 404. Delete has no undo operation.
+
 ## Errors
 
 Errors use a consistent JSON body with `timestamp`, `status`, `error`, `message`, `path`, and `fieldErrors`. Invalid request bodies return `400`, missing resources return `404`, category business-rule violations return `422`, and unexpected failures return a sanitized `500` response.

@@ -1,6 +1,7 @@
 package com.spendsense.backend.service.impl;
 
 import java.util.UUID;
+import com.spendsense.backend.dto.request.UpdateTransactionRequest;
 import java.util.Map;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
@@ -99,10 +100,37 @@ public class TransactionServiceImpl implements TransactionService {
 	@Transactional(readOnly = true)
 	public TransactionResponse findById(UUID id) {
 		UserAccount owner = currentUserProvider.getCurrentUser();
-		TransactionRecord transaction = transactionRepository.findByIdAndOwner_Id(id, owner.getId())
-				.orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
+		TransactionRecord transaction = ownedTransaction(id, owner);
 		return transactionMapper.toResponse(transaction);
 	}
+
+    @Override
+    @Transactional
+    public TransactionResponse update(UUID id, UpdateTransactionRequest request) {
+        UserAccount owner = currentUserProvider.getCurrentUser();
+        TransactionRecord transaction = ownedTransaction(id, owner);
+        Category category = resolveCategory(request.categoryId(), owner, request.type());
+        transaction.updateEditableFields(request.transactionDate(), request.amount(), request.type(),
+                request.description().trim(), category);
+        transaction.setMerchantNormalised(blankToNull(request.merchant()));
+        transaction.setAccountLabel(blankToNull(request.accountLabel()));
+        transaction.setNotes(blankToNull(request.notes()));
+        // Flush before mapping so the response includes the @PreUpdate timestamp.
+        transactionRepository.flush();
+        return transactionMapper.toResponse(transaction);
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID id) {
+        UserAccount owner = currentUserProvider.getCurrentUser();
+        transactionRepository.delete(ownedTransaction(id, owner));
+    }
+
+    private TransactionRecord ownedTransaction(UUID id, UserAccount owner) {
+        return transactionRepository.findByIdAndOwner_Id(id, owner.getId())
+                .orElseThrow(() -> new ResourceNotFoundException("Transaction not found"));
+    }
 
 	private Category resolveCategory(UUID categoryId, UserAccount owner, TransactionType transactionType) {
 		if (categoryId == null) {

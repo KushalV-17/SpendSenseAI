@@ -5,6 +5,9 @@ import com.spendsense.backend.dto.request.TransactionFilter;
 import org.springframework.web.bind.annotation.ModelAttribute;
 
 import java.util.UUID;
+import com.spendsense.backend.dto.request.UpdateTransactionRequest;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.DeleteMapping;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
@@ -41,6 +44,18 @@ public class TransactionController {
 	public ResponseEntity<TransactionResponse> create(@Valid @RequestBody CreateTransactionRequest request) {
 		return ResponseEntity.status(HttpStatus.CREATED).body(transactionService.create(request));
 	}
+
+    @PutMapping("/{id}")
+    public ResponseEntity<TransactionResponse> update(@PathVariable UUID id,
+            @Valid @RequestBody UpdateTransactionRequest request) {
+        return ResponseEntity.ok(transactionService.update(id, request));
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Void> delete(@PathVariable UUID id) {
+        transactionService.delete(id);
+        return ResponseEntity.noContent().build();
+    }
 
 	@GetMapping("/{id}")
 	public ResponseEntity<TransactionResponse> findById(@PathVariable UUID id) {
