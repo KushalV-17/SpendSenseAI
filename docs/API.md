@@ -31,6 +31,31 @@ Example request:
 
 Required fields are `transactionDate`, positive `amount` (up to 2 decimal places), `type`, and non-blank `description`. `type` is one of `INCOME`, `EXPENSE`, `REFUND`, `REVERSAL`, `TRANSFER`, or `UNKNOWN`. `merchant`, `categoryId`, `accountLabel`, and `notes` are optional. A supplied category must exist, be active, belong to the local user or be a system category, and be compatible with the transaction type.
 
+### `GET /api/v1/transactions`
+
+Returns only the current local owner's transactions and totals. Filters combine with AND; dates are inclusive. Omitting dates returns all dates. Example:
+
+```text
+/api/v1/transactions?from=2026-11-01&to=2026-11-30&type=EXPENSE&page=0&size=20&sort=transactionDate,desc
+```
+
+| Parameter | Behaviour |
+| --- | --- |
+| `from`, `to` | Optional dates in `YYYY-MM-DD` format; `from` must not exceed `to`. |
+| `type` | Exact transaction type, such as `EXPENSE` or `REFUND`. |
+| `categoryId` | Exact category UUID. |
+| `merchant` | Case-insensitive merchant substring. |
+| `source` | `MANUAL` or `CSV_IMPORT`. |
+| `needsReview` | `true` or `false`. |
+| `search` | Case-insensitive substring in description OR merchant. |
+| `page` | Zero-based page number; default `0`, minimum `0`. |
+| `size` | Page size; default `20`, allowed range `1–100`. |
+| `sort` | `transactionDate`, `amount`, or `createdAt`, followed by `,asc` or `,desc`; default `transactionDate,desc`. |
+
+Search strings are trimmed; blank strings are ignored. `%` and `_` are treated literally. Sorting adds ascending UUID order to break ties. Offset pagination can shift when records change between requests.
+
+The response contains `content` (transaction objects), `page`, `size`, `totalElements`, `totalPages`, `first`, and `last`. Empty results and pages beyond the final page return an empty `content` array with HTTP 200. Invalid filters, pagination, or sort return HTTP 400.
+
 ### `GET /api/v1/transactions/{id}`
 
 Retrieves a transaction by UUID for the local owner. Returns `404 Not Found` when it does not exist or is not owned by that user.

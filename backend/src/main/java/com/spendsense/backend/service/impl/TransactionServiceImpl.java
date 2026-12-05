@@ -1,6 +1,14 @@
 package com.spendsense.backend.service.impl;
 
 import java.util.UUID;
+import java.util.Map;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.HttpStatus;
+import org.springframework.web.server.ResponseStatusException;
+import com.spendsense.backend.dto.request.TransactionFilter;
+import com.spendsense.backend.dto.response.TransactionPageResponse;
+import com.spendsense.backend.repository.TransactionSpecifications;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -39,6 +47,36 @@ public class TransactionServiceImpl implements TransactionService {
 		this.currentUserProvider = currentUserProvider;
 		this.transactionMapper = transactionMapper;
 	}
+
+    @Override
+    @Transactional(readOnly = true)
+    public TransactionPageResponse list(TransactionFilter filter) {
+        int page = filter.page() == null ? 0 : filter.page();
+        int size = filter.size() == null ? 20 : filter.size();
+        if (page < 0 || size < 1 || size > 100) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Page must be non-negative and size must be between 1 and 100");
+        }
+        if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "From date must not be after to date");
+        }
+        Sort sort = parseSort(filter.sort());
+        UserAccount owner = currentUserProvider.getCurrentUser();
+        var result = transactionRepository.findAll(TransactionSpecifications.matching(owner.getId(), filter),
+                PageRequest.of(page, size, sort));
+        return new TransactionPageResponse(result.getContent().stream().map(transactionMapper::toResponse).toList(),
+                result.getNumber(), result.getSize(), result.getTotalElements(), result.getTotalPages(),
+                result.isFirst(), result.isLast());
+    }
+
+    private Sort parseSort(String value) {
+        String[] parts = (value == null ? "transactionDate,desc" : value).split(",", -1);
+        Map<String, String> fields = Map.of("transactionDate", "transactionDate", "amount", "amount", "createdAt", "createdAt");
+        if (parts.length != 2 || !fields.containsKey(parts[0])
+                || !(parts[1].equalsIgnoreCase("asc") || parts[1].equalsIgnoreCase("desc"))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Unsupported sort");
+        }
+        return Sort.by(Sort.Direction.fromString(parts[1]), fields.get(parts[0])).and(Sort.by("id"));
+    }
 
 	@Override
 	@Transactional
