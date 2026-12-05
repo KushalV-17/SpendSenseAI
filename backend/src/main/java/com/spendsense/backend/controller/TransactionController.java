@@ -1,5 +1,9 @@
 package com.spendsense.backend.controller;
 
+import com.spendsense.backend.dto.response.TransactionPageResponse;
+import com.spendsense.backend.dto.request.TransactionFilter;
+import org.springframework.web.bind.annotation.ModelAttribute;
+
 import java.util.UUID;
 
 import org.springframework.http.HttpStatus;
@@ -25,6 +29,13 @@ public class TransactionController {
 	public TransactionController(TransactionService transactionService) {
 		this.transactionService = transactionService;
 	}
+
+    @GetMapping
+    public ResponseEntity<TransactionPageResponse> list(
+            @ModelAttribute
+            TransactionFilter filter) {
+        return ResponseEntity.ok(transactionService.list(filter));
+    }
 
 	@PostMapping
 	public ResponseEntity<TransactionResponse> create(@Valid @RequestBody CreateTransactionRequest request) {
