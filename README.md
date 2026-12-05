@@ -1,0 +1,29 @@
+# SpendSense AI
+
+SpendSense AI is a personal finance application. The backend is a Java 21 Spring Boot service, with Neon used only as its PostgreSQL database.
+
+## Run the backend locally
+
+1. Copy `backend/.env.example` to `backend/.env`.
+2. In the Neon Console, open **Connect**. Convert its `postgresql://role:password@host/database?...` URL to `jdbc:postgresql://host/database?sslmode=require`, then put the role and password in their separate fields in `backend/.env`. Never commit this file.
+3. Start the backend:
+
+   ```sh
+   cd backend
+   ./mvnw spring-boot:run
+   ```
+
+The service listens on `127.0.0.1:8080` by default. `GET /health` checks the database with a read-only `SELECT 1` and returns only `UP` or `DOWN` status. The endpoint does not expose connection details. Set `SERVER_ADDRESS=0.0.0.0` only when you intentionally need the service reachable from outside this machine and have added suitable authentication and access controls.
+
+Backend code follows package-by-layer under `backend/src/main/java/com/spendsense/backend`: controllers handle HTTP, services contain operations, repositories access the database, entities map tables, DTOs define API payloads, exceptions format errors, and enums contain fixed domain values. New packages such as `config` or `mapper` are added when the related feature needs them.
+
+Run the backend tests with:
+
+```sh
+cd backend
+./mvnw test
+```
+
+Flyway applies reviewed migrations on startup. V1 creates user ownership, transaction, and category tables and seeds 21 system categories. V2 adds one synthetic local owner for the initial transaction API; it creates no sample transactions. The existing Neon database has a legacy `service_probes` table, so `backend/.env.example` enables a one-time baseline at version 0 before applying V1; that legacy table is preserved. Keep the baseline setting for this existing database, and do not enable it for an unexpected pre-populated schema. The health check itself remains read-only. The old Node backend has been removed; Node.js is not required to run the backend.
+
+The backend currently supports manual transaction creation and retrieval by ID. Authentication, transaction listing and editing, CSV import, and the frontend are still planned. The current local owner is a development convenience and has no password or authentication flow.
