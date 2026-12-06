@@ -36,7 +36,8 @@ public class MerchantNormalizer {
         Alias alias=ALIASES.get(key(candidate));
         if(alias!=null)return new Merchant(alias.display(),key(alias.display()),alias.category(),alias.type());
         if(candidate.length()>255)return new Merchant(null,null,null,null);
-        return new Merchant(candidate,key(candidate),null,null);
+        String matchKey=key(candidate);
+        return new Merchant(candidate,matchKey.length()<=255?matchKey:null,null,null);
     }
     public Merchant aliasForKey(String key){Alias alias=ALIASES.get(key);return alias==null?null:new Merchant(alias.display(),key,alias.category(),alias.type());}
     public static String key(String text){return Normalizer.normalize(text,Normalizer.Form.NFKC).strip().replaceAll("\\s+"," ").toLowerCase(Locale.ROOT);}

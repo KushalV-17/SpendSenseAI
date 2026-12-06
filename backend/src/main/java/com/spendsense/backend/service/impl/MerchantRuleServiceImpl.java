@@ -14,7 +14,7 @@ public class MerchantRuleServiceImpl implements MerchantRuleService {
     public MerchantRuleServiceImpl(MerchantRuleRepository rules,UserAccountRepository users,CurrentUserProvider current){this.rules=rules;this.users=users;this.current=current;}
     @Transactional
     public void save(UserAccount owner,String matchKey,String merchant,TransactionType type,Category category){
-        if(matchKey==null||matchKey.isBlank()||merchant==null||merchant.isBlank()||category==null)throw new BusinessRuleException("Saving a rule requires a merchant and category");
+        if(matchKey==null||matchKey.isBlank()||matchKey.length()>255||merchant==null||merchant.isBlank()||category==null)throw new BusinessRuleException("Saving a rule requires a merchant and category");
         users.lockById(owner.getId()).orElseThrow();
         String key=matchKey;
         var rule=rules.findByOwner_IdAndMerchantKeyAndType(owner.getId(),key,type);

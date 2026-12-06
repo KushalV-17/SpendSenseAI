@@ -145,8 +145,8 @@ public class TransactionServiceImpl implements TransactionService {
         UserAccount owner=currentUserProvider.getCurrentUser();users.lockById(owner.getId()).orElseThrow();
         TransactionRecord transaction=ownedForUpdate(id,owner);
         Category category=resolveCategory(request.categoryId(),owner,transaction.getType());
-        String matchKey=normalizer.normalise(transaction.getDescriptionOriginal(),null).key();
-        if(matchKey==null)matchKey=transaction.getMerchantMatchKey();
+        String matchKey=transaction.getMerchantMatchKey();
+        if(matchKey==null)matchKey=normalizer.normalise(transaction.getDescriptionOriginal(),null).key();
         if(matchKey==null)matchKey=normalizer.normalise(transaction.getDescriptionOriginal(),transaction.getMerchantNormalised()).key();
         var merchant=normalizer.normalise(transaction.getDescriptionOriginal(),request.merchant()==null?transaction.getMerchantNormalised():request.merchant());
         if(matchKey==null)matchKey=merchant.key();

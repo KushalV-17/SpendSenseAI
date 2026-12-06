@@ -108,6 +108,25 @@ class CategorisationIntegrationTest {
         assertEquals("Shopping",create("UPI/DR/FAKE45678/ODD SHOP NAME/fake@bank",TransactionType.EXPENSE).categoryName());
         assertEquals(1,rules.list().size());assertEquals("odd shop name",rules.list().getFirst().matchMerchant());
     }
+    @Test void correctionKeepsAnExplicitMerchantsEstablishedIdentity(){
+        String raw="UPI/DR/FAKE12345/SYNTH GROCER/fake@bank";
+        var first=service.create(new CreateTransactionRequest(LocalDate.of(2026,12,1),new BigDecimal("50.00"),TransactionType.EXPENSE,raw,"Synthetic Cafe",null,null,null));
+        var shopping=seed("Shopping",CategoryType.EXPENSE);
+        service.correctCategory(first.id(),new CategoryCorrectionRequest(shopping.getId(),"Friendly Cafe",true));
+        var later=service.create(new CreateTransactionRequest(LocalDate.of(2026,12,2),new BigDecimal("50.00"),TransactionType.EXPENSE,raw,"Synthetic Cafe",null,null,null));
+        assertEquals("Shopping",later.categoryName());assertEquals("Friendly Cafe",later.merchant());
+        assertEquals("Groceries",create(raw,TransactionType.EXPENSE).categoryName());
+        assertEquals("synthetic cafe",rules.list().getFirst().matchMerchant());
+    }
+    @Test void expandedUnicodeKeysDoNotRollBackCsvConfirmation(){
+        String merchant="a".repeat(254)+"İ";
+        var upload=imports.upload(new MockMultipartFile("file","unicode.csv","text/csv",("Date,Description,Amount\n2026-12-01,UPI/DR/FAKE12345/"+merchant+"/fake@bank,-10.00\n").getBytes(java.nio.charset.StandardCharsets.UTF_8)));
+        var preview=imports.map(upload.importId(),new CsvMappingRequest("Date","Description",null,null,"Amount",null,null,"yyyy-MM-dd","Unicode account"));
+        var result=imports.confirm(upload.importId(),new ConfirmImportRequest("unicode",preview.previewVersion(),true,true,Map.of()));
+        assertEquals(1,result.inserted());assertEquals(1,result.reviewRequired());
+        var imported=transactions.findAll().stream().filter(t->t.getOwner().getId().equals(owner.getId())).findFirst().orElseThrow();
+        assertEquals(merchant,imported.getMerchantNormalised());assertNull(imported.getMerchantMatchKey());assertNull(imported.getCategory());
+    }
     @Test void concurrentRerunNeverOverwritesAManualCorrection() throws Exception {
         var target=create("Synthetic Grocer",TransactionType.EXPENSE);var shopping=seed("Shopping",CategoryType.EXPENSE);
         var pool=java.util.concurrent.Executors.newFixedThreadPool(2);

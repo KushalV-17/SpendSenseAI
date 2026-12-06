@@ -17,6 +17,11 @@ class MerchantNormalizerTest {
         assertNull(normalizer.normalise("UPI/DR/FAKE12345/Unknown Seller/fake@bank",null).category());
         assertEquals("Unknown Seller",normalizer.normalise("UPI/DR/FAKE12345/Unknown Seller/fake@bank",null).display());
     }
+    @Test void unicodeCaseExpansionDoesNotProduceAnOversizedPersistedKey() {
+        String merchant="a".repeat(254)+"İ";
+        var result=normalizer.normalise("UPI/DR/FAKE12345/"+merchant+"/fake@bank",null);
+        assertEquals(merchant,result.display());assertNull(result.key());assertNull(result.category());
+    }
     @Test void suppliedMerchantTakesPriorityAndUnicodeIsNormalisedSeparately() {
         assertEquals("Other Shop",normalizer.normalise("Synthetic Grocer"," Other   Shop ").display());
         assertEquals("synthetic grocer",normalizer.normalise("irrelevant","Ｓｙｎｔｈｅｔｉｃ　Ｇｒｏｃｅｒ").key());
