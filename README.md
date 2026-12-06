@@ -40,4 +40,8 @@ See [frontend setup and verification](frontend/README.md) for test commands, bro
 
 ## Merchant/category review (Phase 7)
 
-The ledger now has review filters, per-row category/merchant correction, optional reusable merchant rules, source/confidence metadata and manual-category protection. Only documented synthetic aliases/keywords are built in; unknown merchants remain unresolved. CSV confirmation applies the same rules to newly inserted rows. See [categorisation rules](docs/CATEGORISATION.md). Restart the backend to apply additive Flyway V4. Financial reporting is the next roadmap phase.
+The ledger now has review filters, per-row category/merchant correction, optional reusable merchant rules, source/confidence metadata and manual-category protection. Only documented synthetic aliases/keywords are built in; unknown merchants remain unresolved. CSV confirmation applies the same rules to newly inserted rows. See [categorisation rules](docs/CATEGORISATION.md). Restart the backend to apply additive Flyway V4. Financial reporting APIs are implemented in Phase 8 below.
+
+## Reporting APIs (Phase 8)
+
+Read-only overview, category/source breakdowns, monthly trends, top merchants/expenses, pending-classification metrics and previous-period comparisons are implemented. Exact monetary JSON strings, timezone-aware periods and observed-only coverage keep calculations explainable. See [reporting definitions and verified fixtures](docs/REPORTING_LOGIC.md) and [API routes](docs/API.md). No new migration is needed for this phase; restart the backend to load the endpoints. Dashboard/charts remain Phase 9.

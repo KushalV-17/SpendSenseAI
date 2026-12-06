@@ -67,6 +67,8 @@ public class TransactionServiceImpl implements TransactionService {
         if (filter.from() != null && filter.to() != null && filter.from().isAfter(filter.to())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "From date must not be after to date");
         }
+        if(filter.currency()!=null&&!filter.currency().trim().matches("[A-Za-z]{3}"))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"Currency must be a three-letter ledger code");
+        if(Boolean.TRUE.equals(filter.merchantExact())&&(filter.merchant()==null||filter.merchant().isBlank()))throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"merchantExact requires a merchant");
         Sort sort = parseSort(filter.sort());
         UserAccount owner = currentUserProvider.getCurrentUser();
         var result = transactionRepository.findAll(TransactionSpecifications.matching(owner.getId(), filter),
