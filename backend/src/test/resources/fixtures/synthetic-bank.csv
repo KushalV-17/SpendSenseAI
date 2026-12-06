@@ -1,0 +1,8 @@
+Date,Narration,Withdrawal,Deposit,Balance,Reference
+01/12/2026,"Groceries, local market","1,250.50",,"48,749.50",SYN-001
+02/12/2026,Synthetic salary,,"50,000.00","98,749.50",SYN-002
+01/12/2026,"Groceries, local market","1,250.50",,"48,749.50",SYN-001
+31/02/2026,Invalid date,100,,,SYN-003
+03/12/2026,Both debit and credit,100,200,,SYN-004
+04/12/2026,"Synthetic multiline
+merchant note",50,,,SYN-005

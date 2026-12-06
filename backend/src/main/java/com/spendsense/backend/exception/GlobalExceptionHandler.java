@@ -39,7 +39,9 @@ public class GlobalExceptionHandler {
 	public ResponseEntity<ApiErrorResponse> handleFrameworkError(
 			ErrorResponseException exception, HttpServletRequest request) {
 		HttpStatus status = HttpStatus.valueOf(exception.getStatusCode().value());
-		return errorResponse(status, status.getReasonPhrase(), request.getRequestURI(), Map.of());
+		String message = exception instanceof org.springframework.web.server.ResponseStatusException responseStatus
+                && responseStatus.getReason() != null ? responseStatus.getReason() : status.getReasonPhrase();
+        return errorResponse(status, message, request.getRequestURI(), Map.of());
 	}
 
 	@ExceptionHandler(MethodArgumentNotValidException.class)
@@ -60,7 +62,18 @@ public class GlobalExceptionHandler {
 				request.getRequestURI(), Map.of());
 	}
 
-	@ExceptionHandler(Exception.class)
+	@ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
+    public ResponseEntity<ApiErrorResponse> handleOversizedUpload(HttpServletRequest request) {
+        return errorResponse(HttpStatus.PAYLOAD_TOO_LARGE, "CSV exceeds the upload limit", request.getRequestURI(), Map.of());
+    }
+
+    @ExceptionHandler({org.springframework.web.multipart.support.MissingServletRequestPartException.class,
+            org.springframework.web.multipart.MultipartException.class})
+    public ResponseEntity<ApiErrorResponse> handleMultipart(HttpServletRequest request) {
+        return errorResponse(HttpStatus.BAD_REQUEST, "Provide a valid multipart file upload", request.getRequestURI(), Map.of());
+    }
+
+    @ExceptionHandler(Exception.class)
 	public ResponseEntity<ApiErrorResponse> handleUnexpected(Exception exception, HttpServletRequest request) {
 		LOGGER.error("Unhandled request failure for {} ({})", request.getRequestURI(), exception.getClass().getSimpleName());
 		return errorResponse(HttpStatus.INTERNAL_SERVER_ERROR, "An unexpected error occurred",

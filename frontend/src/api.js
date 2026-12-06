@@ -13,9 +13,9 @@ export async function request(path, options = {}) {
   let data;
   try {
     // Keep PostgreSQL NUMERIC money exact, including values beyond Number's safe precision.
-    data = JSON.parse(text.replace(/("amount"\s*:\s*)(-?\d+(?:\.\d+)?)(?=\s*[,}])/g, '$1"$2"'));
+    data = JSON.parse(text.replace(/("(?:amount|balance)"\s*:\s*)(-?\d+(?:\.\d+)?)(?=\s*[,}])/g, '$1"$2"'));
   } catch { throw new ApiError('The server returned an unexpected response. Please retry.'); }
-  if (!response.ok) throw new ApiError(data.message || `Request failed (${response.status}).`, data.fieldErrors);
+  if (!response.ok) { const error = new ApiError(data.message || `Request failed (${response.status}).`, data.fieldErrors); error.status = response.status; throw error; }
   return data;
 }
 export function transactionBody(values) {
@@ -29,8 +29,10 @@ export function validAmount(value) {
   return /^\d{1,16}(\.\d{1,2})?$/.test(value) && /[1-9]/.test(value);
 }
 export function money(value, currency = 'INR') {
-  const [whole, fraction = ''] = String(value).split('.');
-  return `${currency === 'INR' ? '₹' : currency + ' '}${new Intl.NumberFormat('en-IN').format(BigInt(whole))}.${fraction.padEnd(2, '0')}`;
+  const text = String(value);
+  const negative = text.startsWith('-');
+  const [whole, fraction = ''] = (negative ? text.slice(1) : text).split('.');
+  return `${negative ? '-' : ''}${currency === 'INR' ? '₹' : currency + ' '}${new Intl.NumberFormat('en-IN').format(BigInt(whole))}.${fraction.padEnd(2, '0')}`;
 }
 export function dateLabel(value) {
   return new Intl.DateTimeFormat('en-IN', { day: 'numeric', month: 'short', year: 'numeric' })

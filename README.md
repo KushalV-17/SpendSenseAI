@@ -26,7 +26,7 @@ cd backend
 
 Flyway applies reviewed migrations on startup. V1 creates user ownership, transaction, and category tables and seeds 21 system categories. V2 adds one synthetic local owner for the initial transaction API; it creates no sample transactions. The existing Neon database has a legacy `service_probes` table, so `backend/.env.example` enables a one-time baseline at version 0 before applying V1; that legacy table is preserved. Keep the baseline setting for this existing database, and do not enable it for an unexpected pre-populated schema. The health check itself remains read-only. The old Node backend has been removed; Node.js is not required to run the backend.
 
-The backend currently supports manual transaction creation, retrieval by ID, paginated listing with filters and search, update, and deletion. Authentication and CSV import are still planned. A React frontend now provides the manual ledger experience. The current local owner is a development convenience and has no password or authentication flow.
+The backend currently supports manual transaction creation, retrieval by ID, paginated listing with filters and search, update, and deletion. Authentication and confirmed CSV imports are still planned. A React frontend now provides the manual ledger experience. The current local owner is a development convenience and has no password or authentication flow.
 
 See [API documentation](docs/API.md) for supported listing filters and pagination. No database migration is required for the listing endpoint.
 
@@ -36,4 +36,4 @@ Manual transaction CRUD and listing are implemented. Update and delete enforce c
 
 Start the backend first, then run `npm ci` and `npm run dev` from `frontend/`. Open http://127.0.0.1:5173 to manage transactions. The Vite proxy forwards API requests to the local Spring Boot service.
 
-See [frontend setup and verification](frontend/README.md) for test commands, browser checks, and production hosting requirements. Phase 4 implements the browser ledger, filters, forms, category selection, and confirmed deletion. CSV import remains the next roadmap phase.
+See [frontend setup and verification](frontend/README.md) for test commands, browser checks, and production hosting requirements. Phase 4 implements the browser ledger, filters, forms, category selection, and confirmed deletion. Phase 5 now adds CSV upload, editable column mapping, and preview without saving transactions. See [CSV preview documentation](docs/CSV_PREVIEW.md). Confirmed imports and duplicate protection are Phase 6.
