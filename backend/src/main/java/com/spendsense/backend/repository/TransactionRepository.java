@@ -21,5 +21,8 @@ public interface TransactionRepository extends JpaRepository<TransactionRecord, 
 
     java.util.List<TransactionRecord> findAllByOwner_IdAndTransactionDateInAndAmountIn(
         UUID owner,java.util.Collection<java.time.LocalDate> dates,java.util.Collection<java.math.BigDecimal> amounts);
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @org.springframework.data.jpa.repository.Query("select t from TransactionRecord t where t.id=:id and t.owner.id=:owner")
+    Optional<TransactionRecord> lockOwned(@org.springframework.data.repository.query.Param("id") UUID id,@org.springframework.data.repository.query.Param("owner") UUID owner);
 	Optional<TransactionRecord> findByIdAndOwner_Id(UUID id, UUID ownerId);
 }

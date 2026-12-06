@@ -37,16 +37,23 @@ public class TransactionServiceImpl implements TransactionService {
 	private final CategoryRepository categoryRepository;
 	private final CurrentUserProvider currentUserProvider;
 	private final TransactionMapper transactionMapper;
+    private final com.spendsense.backend.service.CategorisationService categorisation;
+    private final com.spendsense.backend.service.MerchantRuleService merchantRules;
+    private final com.spendsense.backend.repository.UserAccountRepository users;
+    private final MerchantNormalizer normalizer;
 
 	public TransactionServiceImpl(
 			TransactionRepository transactionRepository,
 			CategoryRepository categoryRepository,
 			CurrentUserProvider currentUserProvider,
-			TransactionMapper transactionMapper) {
+			TransactionMapper transactionMapper,
+            com.spendsense.backend.service.CategorisationService categorisation,
+            com.spendsense.backend.service.MerchantRuleService merchantRules,
+            com.spendsense.backend.repository.UserAccountRepository users,MerchantNormalizer normalizer) {
 		this.transactionRepository = transactionRepository;
 		this.categoryRepository = categoryRepository;
 		this.currentUserProvider = currentUserProvider;
-		this.transactionMapper = transactionMapper;
+		this.transactionMapper = transactionMapper;this.categorisation=categorisation;this.merchantRules=merchantRules;this.users=users;this.normalizer=normalizer;
 	}
 
     @Override
@@ -85,14 +92,16 @@ public class TransactionServiceImpl implements TransactionService {
 		UserAccount owner = currentUserProvider.getCurrentUser();
 		Category category = resolveCategory(request.categoryId(), owner, request.type());
 		TransactionRecord transaction = new TransactionRecord(
-				owner, category, request.transactionDate(), request.amount(), request.type(), request.description().trim());
+				owner, category, request.transactionDate(), request.amount(), request.type(), request.description());
 		transaction.setMerchantNormalised(blankToNull(request.merchant()));
 		transaction.setAccountLabel(blankToNull(request.accountLabel()));
 		transaction.setNotes(blankToNull(request.notes()));
 		transaction.setCategorisationSource(category == null
 				? CategorisationSource.UNRESOLVED
 				: CategorisationSource.MANUAL);
-		transaction.setNeedsReview(category == null || request.type() == TransactionType.UNKNOWN);
+        transaction.categorised(category,category==null?CategorisationSource.UNRESOLVED:CategorisationSource.MANUAL,
+            category==null?null:new java.math.BigDecimal("1.000"),category==null||request.type()==TransactionType.UNKNOWN);
+        categorisation.apply(transaction,false);
 		return transactionMapper.toResponse(transactionRepository.save(transaction));
 	}
 
@@ -108,13 +117,16 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public TransactionResponse update(UUID id, UpdateTransactionRequest request) {
         UserAccount owner = currentUserProvider.getCurrentUser();
-        TransactionRecord transaction = ownedTransaction(id, owner);
+        TransactionRecord transaction = ownedForUpdate(id, owner);
         Category category = resolveCategory(request.categoryId(), owner, request.type());
+        boolean narrationChanged=!transaction.getDescriptionOriginal().equals(request.description());
         transaction.updateEditableFields(request.transactionDate(), request.amount(), request.type(),
-                request.description().trim(), category);
+                request.description(), category);
         transaction.setMerchantNormalised(blankToNull(request.merchant()));
         transaction.setAccountLabel(blankToNull(request.accountLabel()));
         transaction.setNotes(blankToNull(request.notes()));
+        if(narrationChanged)transaction.setMerchantMatchKey(normalizer.normalise(request.description(),null).key());
+        categorisation.apply(transaction,false);
         // Flush before mapping so the response includes the @PreUpdate timestamp.
         transactionRepository.flush();
         return transactionMapper.toResponse(transaction);
@@ -124,8 +136,35 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public void delete(UUID id) {
         UserAccount owner = currentUserProvider.getCurrentUser();
-        transactionRepository.delete(ownedTransaction(id, owner));
+        transactionRepository.delete(ownedForUpdate(id, owner));
     }
+
+    @Override
+    @Transactional
+    public TransactionResponse correctCategory(UUID id,com.spendsense.backend.dto.request.CategoryCorrectionRequest request) {
+        UserAccount owner=currentUserProvider.getCurrentUser();users.lockById(owner.getId()).orElseThrow();
+        TransactionRecord transaction=ownedForUpdate(id,owner);
+        Category category=resolveCategory(request.categoryId(),owner,transaction.getType());
+        String matchKey=transaction.getMerchantMatchKey();
+        if(matchKey==null)matchKey=normalizer.normalise(transaction.getDescriptionOriginal(),null).key();
+        if(matchKey==null)matchKey=normalizer.normalise(transaction.getDescriptionOriginal(),transaction.getMerchantNormalised()).key();
+        var merchant=normalizer.normalise(transaction.getDescriptionOriginal(),request.merchant()==null?transaction.getMerchantNormalised():request.merchant());
+        if(matchKey==null)matchKey=merchant.key();
+        transaction.setMerchantMatchKey(matchKey);
+        transaction.setMerchantNormalised(merchant.display());
+        transaction.categorised(category,category==null?CategorisationSource.UNRESOLVED:CategorisationSource.MANUAL,
+            category==null?null:new java.math.BigDecimal("1.000"),category==null||transaction.getType()==TransactionType.UNKNOWN);
+        if(request.saveRule())merchantRules.save(owner,matchKey,merchant.display(),transaction.getType(),category);
+        transactionRepository.flush();return transactionMapper.toResponse(transaction);
+    }
+    @Override
+    @Transactional
+    public TransactionResponse recategorise(UUID id,boolean overrideManual) {
+        UserAccount owner=currentUserProvider.getCurrentUser();users.lockById(owner.getId()).orElseThrow();
+        TransactionRecord transaction=ownedForUpdate(id,owner);categorisation.apply(transaction,overrideManual);
+        transactionRepository.flush();return transactionMapper.toResponse(transaction);
+    }
+    private TransactionRecord ownedForUpdate(UUID id,UserAccount owner){return transactionRepository.lockOwned(id,owner.getId()).orElseThrow(()->new ResourceNotFoundException("Transaction not found"));}
 
     private TransactionRecord ownedTransaction(UUID id, UserAccount owner) {
         return transactionRepository.findByIdAndOwner_Id(id, owner.getId())

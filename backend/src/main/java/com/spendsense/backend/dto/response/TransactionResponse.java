@@ -25,4 +25,4 @@ public record TransactionResponse(
 		String accountLabel,
 		String notes,
 		Instant createdAt,
-		Instant updatedAt) {}
+		Instant updatedAt, BigDecimal categorisationConfidence, boolean manualLocked) {}

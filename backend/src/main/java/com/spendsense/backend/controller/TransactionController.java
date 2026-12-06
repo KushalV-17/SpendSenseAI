@@ -51,6 +51,16 @@ public class TransactionController {
         return ResponseEntity.ok(transactionService.update(id, request));
     }
 
+    @PostMapping("/{id}/category")
+    public ResponseEntity<TransactionResponse> correctCategory(@PathVariable UUID id,
+            @Valid @RequestBody com.spendsense.backend.dto.request.CategoryCorrectionRequest request) {
+        return ResponseEntity.ok(transactionService.correctCategory(id,request));
+    }
+    @PostMapping("/{id}/recategorise")
+    public ResponseEntity<TransactionResponse> recategorise(@PathVariable UUID id,
+            @RequestBody(required=false) com.spendsense.backend.dto.request.RecategoriseRequest request) {
+        return ResponseEntity.ok(transactionService.recategorise(id,request!=null&&request.overrideManual()));
+    }
     @DeleteMapping("/{id}")
     public ResponseEntity<Void> delete(@PathVariable UUID id) {
         transactionService.delete(id);

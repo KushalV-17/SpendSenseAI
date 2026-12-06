@@ -37,3 +37,7 @@ Manual transaction CRUD and listing are implemented. Update and delete enforce c
 Start the backend first, then run `npm ci` and `npm run dev` from `frontend/`. Open http://127.0.0.1:5173 to manage transactions. The Vite proxy forwards API requests to the local Spring Boot service.
 
 See [frontend setup and verification](frontend/README.md) for test commands, browser checks, and production hosting requirements. Phase 4 implements the browser ledger, filters, forms, category selection, and confirmed deletion. Phase 5 now adds CSV upload, editable column mapping, and preview without saving transactions. See [CSV preview documentation](docs/CSV_PREVIEW.md). Phase 6 now adds durable staging, explicit confirmation, import history and duplicate protection; see [confirmed imports](docs/CSV_IMPORTS.md). Restart the backend to apply the additive V3 migration.
+
+## Merchant/category review (Phase 7)
+
+The ledger now has review filters, per-row category/merchant correction, optional reusable merchant rules, source/confidence metadata and manual-category protection. Only documented synthetic aliases/keywords are built in; unknown merchants remain unresolved. CSV confirmation applies the same rules to newly inserted rows. See [categorisation rules](docs/CATEGORISATION.md). Restart the backend to apply additive Flyway V4. Financial reporting is the next roadmap phase.

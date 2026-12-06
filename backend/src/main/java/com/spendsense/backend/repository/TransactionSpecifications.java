@@ -19,6 +19,7 @@ public final class TransactionSpecifications {
             if (filter.to() != null) predicates.add(cb.lessThanOrEqualTo(root.get("transactionDate"), filter.to()));
             if (filter.type() != null) predicates.add(cb.equal(root.get("type"), filter.type()));
             if (filter.categoryId() != null) predicates.add(cb.equal(root.get("category").get("id"), filter.categoryId()));
+            if (filter.uncategorised() != null) predicates.add(filter.uncategorised() ? cb.isNull(root.get("category")) : cb.isNotNull(root.get("category")));
             if (filter.source() != null) predicates.add(cb.equal(root.get("source"), filter.source()));
             if (filter.needsReview() != null) predicates.add(cb.equal(root.get("needsReview"), filter.needsReview()));
             if (hasText(filter.merchant())) predicates.add(cb.like(cb.lower(root.get("merchantNormalised")), pattern(filter.merchant()), '\\'));

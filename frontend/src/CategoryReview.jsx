@@ -1,0 +1,37 @@
+import { useState } from 'react';
+import { request } from './api';
+import { Modal } from './TransactionForm';
+export default function CategoryReview({transaction,categories,onClose,onUpdated}) {
+  const [merchant,setMerchant]=useState(transaction.merchant||'');
+  const [categoryId,setCategoryId]=useState(transaction.categoryId||'');
+  const [saveRule,setSaveRule]=useState(false),[overrideManual,setOverrideManual]=useState(false);
+  const [busy,setBusy]=useState(false),[error,setError]=useState('');
+  const available=categories.filter(c=>!['INCOME','EXPENSE'].includes(transaction.type)||c.type==='BOTH'||c.type===transaction.type);
+  async function correct(e){
+    e.preventDefault();setBusy(true);setError('');
+    try {await request(`/transactions/${transaction.id}/category`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({categoryId:categoryId||null,merchant,saveRule})});onUpdated('Category correction saved.');}
+    catch(e){setError(e.message);}finally{setBusy(false);}
+  }
+  async function rerun(){
+    setBusy(true);setError('');
+    try {await request(`/transactions/${transaction.id}/recategorise`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({overrideManual})});onUpdated('Rules evaluated. Manually confirmed categories remain protected unless explicitly unlocked.');}
+    catch(e){setError(e.message);}finally{setBusy(false);}
+  }
+  return <Modal title="Review transaction" onClose={onClose} busy={busy}>
+    <p className="hint">Raw description · {transaction.type}</p><pre className="raw-description">{transaction.description}</pre>
+    <p className="hint">Source: {transaction.categorisationSource||'UNRESOLVED'}{transaction.categorisationConfidence!=null?` · Confidence ${Math.round(Number(transaction.categorisationConfidence)*100)}%`:''}</p>
+    {transaction.manualLocked&&<p className="import-banner">This category is manually confirmed and protected from automatic rules.</p>}
+    {error&&<p role="alert" className="error">{error}</p>}
+    <form onSubmit={correct}><fieldset className="form-grid" disabled={busy}>
+      <label className="full">Merchant<input value={merchant} onChange={e=>{setMerchant(e.target.value);if(!e.target.value.trim())setSaveRule(false);}} maxLength={255} placeholder="Correct the merchant name"/></label>
+      <label className="full">Correct category<select value={categoryId} onChange={e=>{setCategoryId(e.target.value);if(!e.target.value)setSaveRule(false);}}><option value="">Leave unresolved</option>{available.map(c=><option key={c.id} value={c.id}>{c.name}</option>)}{categoryId&&!available.some(c=>c.id===categoryId)&&<option value={categoryId}>Unavailable category — choose another</option>}</select></label>
+    </fieldset><label className="check-label"><input type="checkbox" disabled={busy||!categoryId||!merchant.trim()} checked={saveRule} onChange={e=>setSaveRule(e.target.checked)}/>Save a reusable rule for this merchant and transaction type</label>
+      <p className="hint">A correction confirms this category for this transaction. A reusable rule remembers the original detected merchant and applies your corrected name/category to later matching {transaction.type.toLowerCase()} transactions; it does not change earlier manual selections.</p>
+      <div className="modal-actions"><button type="button" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy?'Saving…':'Save correction'}</button></div>
+    </form>
+    <div className="rerun-rules"><h3>Re-evaluate automatic rules</h3><p className="hint">This uses saved rules, exact synthetic aliases and safe synthetic keywords. Unsaved edits above are not applied.</p>
+      {transaction.manualLocked&&<label className="check-label"><input type="checkbox" disabled={busy} checked={overrideManual} onChange={e=>setOverrideManual(e.target.checked)}/>Allow replacing this manually confirmed category</label>}
+      <button type="button" disabled={busy} onClick={rerun}>Re-run automatic rules</button>
+    </div>
+  </Modal>;
+}

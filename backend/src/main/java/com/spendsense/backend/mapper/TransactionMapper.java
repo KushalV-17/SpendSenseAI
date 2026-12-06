@@ -25,6 +25,7 @@ public class TransactionMapper {
 				transaction.getAccountLabel(),
 				transaction.getNotes(),
 				transaction.getCreatedAt(),
-				transaction.getUpdatedAt());
+				transaction.getUpdatedAt(),transaction.getCategorisationConfidence(),
+                transaction.getCategory()!=null && transaction.getCategorisationSource()==com.spendsense.backend.enums.CategorisationSource.MANUAL);
 	}
 }

@@ -12,7 +12,7 @@ Upload and mapping now create durable `import_batches` and `import_staging_rows`
 6. Select **Confirm import**. The server either commits the whole operation or rolls it back; no partial ledger rows remain on failure.
 7. Inspect inserted/skipped/rejected/review-required counts. **Import history** shows the durable result and lets you resume unconfirmed drafts. **Keep draft for later** closes the dialog without cancelling it.
 
-Signed amounts infer income/expense; debit/credit fields record the corresponding direction. No description heuristic silently converts rows into transfers or refunds. All inserted transactions remain `needsReview=true`, uncategorised, source `CSV_IMPORT`, currency `INR`, and linked to their batch. Review inferred types and edit transfers/refunds in the ledger as needed. Review-required count is a subset of inserted count, not another disposition.
+Signed amounts infer income/expense; debit/credit fields record the corresponding direction. No description heuristic silently converts rows into transfers or refunds. Inserted transactions are source `CSV_IMPORT`, currency `INR`, and linked to their batch. Phase 7 applies deterministic categorisation at insertion: unknown/low-confidence rows remain review-required; documented exact aliases or user rules may resolve a category. Review inferred types and edit transfers/refunds in the ledger as needed. Review-required count is a subset of inserted count, not another disposition. See [categorisation](CATEGORISATION.md).
 
 ## Lifecycle and retention
 
@@ -62,7 +62,7 @@ Duplicate lookups are batched by relevant reference/fingerprint/file keys; they 
 - A different key or changed request on a confirmed batch returns 409. Same key reused for another batch returns 409. Failed/rolled-back confirmations do not consume the key.
 - A successful browser confirmation refreshes the ledger. If a response is lost, the browser queries batch detail to recover a committed result; retrying an uncommitted request keeps the same key.
 
-Returned result: `importId`, `status`, `inserted`, `skipped`, `rejected`, `reviewRequired`. Inserted + skipped + rejected equals batch row count. Invalid rows are rejected only after acknowledgement; exact duplicates and explicit skips count as skipped. All inserted rows count as review-required.
+Returned result: `importId`, `status`, `inserted`, `skipped`, `rejected`, `reviewRequired`. Inserted + skipped + rejected equals batch row count. Invalid rows are rejected only after acknowledgement; exact duplicates and explicit skips count as skipped. Review-required counts inserted rows still flagged after deterministic rule evaluation.
 
 ## Verification
 
