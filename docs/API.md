@@ -124,6 +124,27 @@ Transaction responses now include `categorisationConfidence` and `manualLocked`.
 
 See [deterministic categorisation](CATEGORISATION.md) for exact synthetic aliases, safe keyword rules, confidence levels, owner/type scope and explicit manual override.
 
+## Reports (Phase 8)
+
+All report endpoints accept optional `from`/`to` together and `currency` (default INR). Omit both dates for the current calendar month in the user's timezone (default Asia/Kolkata). Date ranges are inclusive, at most 3,660 days, years 1900–9998. Responses include currency and an explicit period with timezone and start-inclusive/end-exclusive instants. Monetary values and percentages are decimal strings; undefined rates are JSON null.
+
+- `GET /api/v1/reports/overview`: `totals`, `coverage`, core definition and refund-adjustment notice.
+- `GET /api/v1/reports/income-breakdown`: INCOME category/source buckets and total.
+- `GET /api/v1/reports/expense-breakdown`: gross EXPENSE category/source buckets and total.
+- `GET /api/v1/reports/monthly-trend`: chronological, zero-filled months with clipped boundary periods, per-month totals and grand totals.
+- `GET /api/v1/reports/top-merchants?limit=10`: EXPENSE merchant groups, stable keys, total and remainder amount/count.
+- `GET /api/v1/reports/top-expenses?limit=10`: largest EXPENSE rows with IDs, amount strings, total and remainder.
+- `GET /api/v1/reports/uncategorised`: pending union, overlapping review/null-category counts and magnitudes, and pending type buckets.
+- `GET /api/v1/reports/period-comparison`: current/previous overviews, labelled comparison mode, monetary/percentage changes and savings-rate percentage-point change.
+
+Example request: `/api/v1/reports/overview?from=2026-11-01&to=2026-11-30&currency=INR`.
+
+`totals` includes income, gross `expenses`, separate refunds/transfers/reversals/unknown amounts and counts, `netSavings`, `netCashFlow`, `savingsRate`, and informational `netExpensesAfterRefunds`. Net savings is income minus gross expenses; the unlinked refund-adjusted figure never changes it. Typed review-required rows remain included; UNKNOWN is excluded. Coverage never claims complete bank/account data. Currency codes must be three letters; different currencies are never combined. Invalid ranges, currency formats or top-list limits (1–100) return HTTP 400.
+
+Ledger drill-down adds `currency`, `merchantExact=true` (requires merchant) and `merchantMissing=true|false`; combine these with report date/type/category filters to reconcile buckets. Ordinary merchant search remains substring matching.
+
+See [verified reporting definitions and fixture totals](REPORTING_LOGIC.md) for exact formulas, refund limitations, currency/owner scope, comparison periods, coverage and retry-independent read snapshots.
+
 ## Errors
 
 Errors use a consistent JSON body with `timestamp`, `status`, `error`, `message`, `path`, and `fieldErrors`. Invalid request bodies return `400`, missing resources return `404`, category business-rule violations return `422`, and unexpected failures return a sanitized `500` response.
