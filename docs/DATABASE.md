@@ -24,3 +24,7 @@ The transaction `user_id` foreign key is required for ownership scoping in later
 V1 seeds the documented system income and expense categories. V2 adds the synthetic local owner needed by the initial transaction API. It does not seed transactions; repository tests use an isolated in-memory H2 database and synthetic records. The local owner is not an authentication mechanism and should be replaced with authenticated user resolution before exposing the API to other users or networks.
 
 Flyway runs on backend startup. Migrations are recorded by Flyway and will not be applied again on subsequent starts. Use the direct, unpooled Neon connection for schema migrations.
+
+## CSV imports (V3)
+
+`import_batches` stores owner-scoped upload metadata, mapping/version, lifecycle, idempotency key/request digest and recorded result. `import_staging_rows` stores raw cells and normalised preview rows before confirmation, then retains insertion receipts/outcomes after raw cells are cleared. Transaction `import_batch_id` now has a foreign key to its batch. V3 adds tables/indexes and this relationship without deleting the ledger or legacy probe table. See [CSV import lifecycle](CSV_IMPORTS.md).

@@ -1,5 +1,10 @@
 package com.spendsense.backend.controller;
 
+import com.spendsense.backend.dto.response.ImportResult;
+import com.spendsense.backend.dto.request.ConfirmImportRequest;
+import com.spendsense.backend.dto.response.ImportHistoryResponse;
+import com.spendsense.backend.dto.response.ImportBatchResponse;
+
 import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
@@ -24,6 +29,16 @@ public class CsvImportController {
     public CsvPreviewResponse map(@PathVariable UUID id, @Valid @RequestBody CsvMappingRequest mapping) {
         return service.map(id, mapping);
     }
+    @PostMapping("/{id}/confirm")
+    public ImportResult confirm(@PathVariable UUID id,
+            @Valid @RequestBody ConfirmImportRequest request) {
+        return service.confirm(id,request);
+    }
+    @GetMapping
+    public ImportHistoryResponse history(
+            @RequestParam(defaultValue="0") int page,@RequestParam(defaultValue="20") int size) {return service.history(page,size);}
+    @GetMapping("/{id}")
+    public ImportBatchResponse detail(@PathVariable UUID id) {return service.detail(id);}
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     public void cancel(@PathVariable UUID id) { service.cancel(id); }

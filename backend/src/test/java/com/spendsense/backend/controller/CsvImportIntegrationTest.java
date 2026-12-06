@@ -24,10 +24,11 @@ import com.spendsense.backend.repository.TransactionRepository;
 class CsvImportIntegrationTest {
     @Autowired MockMvc mvc;
     @Autowired TransactionRepository transactions;
+    @Autowired com.spendsense.backend.repository.UserAccountRepository users;
     @MockitoBean CurrentUserProvider userProvider;
     @BeforeEach void user() { switchOwner(); }
     void switchOwner() {
-        var user=mock(UserAccount.class); when(user.getId()).thenReturn(UUID.randomUUID());
+        var user=users.saveAndFlush(new UserAccount());
         when(userProvider.getCurrentUser()).thenReturn(user);
     }
     String upload() throws Exception {
@@ -40,7 +41,7 @@ class CsvImportIntegrationTest {
         long count=transactions.count(); String id=upload();
         mvc.perform(get("/api/v1/imports/{id}/preview",id)).andExpect(status().isOk());
         for(int i=0;i<2;i++) mvc.perform(post("/api/v1/imports/{id}/mapping",id).contentType("application/json").content("""
-            {"dateColumn":"Date","descriptionColumn":"Description","amountColumn":"Amount","dateFormat":"yyyy-MM-dd"}
+            {"dateColumn":"Date","descriptionColumn":"Description","amountColumn":"Amount","dateFormat":"yyyy-MM-dd","accountLabel":"Synthetic account"}
             """)).andExpect(status().isOk()).andExpect(jsonPath("$.summary.possibleDuplicates").value(1))
             .andExpect(jsonPath("$.summary.needsReview").value(1));
         assertEquals(count,transactions.count());
@@ -48,12 +49,28 @@ class CsvImportIntegrationTest {
         mvc.perform(get("/api/v1/imports/{id}/preview",id)).andExpect(status().isNotFound());
         assertEquals(count,transactions.count());
     }
+    @Test void confirmsThroughHttpAndListsOwnerScopedResultHistory() throws Exception {
+        String id=upload();
+        mvc.perform(post("/api/v1/imports/{id}/mapping",id).contentType("application/json").content("""
+            {"dateColumn":"Date","descriptionColumn":"Description","amountColumn":"Amount","dateFormat":"yyyy-MM-dd","accountLabel":"HTTP savings"}
+            """)).andExpect(status().isOk()).andExpect(jsonPath("$.previewVersion").value(1));
+        String body="""
+            {"idempotencyKey":"http-key","previewVersion":1,"acknowledgeReview":true,"acceptRejectedRows":true,"decisions":{"3":"SKIP"}}
+            """;
+        for(int i=0;i<2;i++)mvc.perform(post("/api/v1/imports/{id}/confirm",id).contentType("application/json").content(body))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.inserted").value(1)).andExpect(jsonPath("$.skipped").value(1));
+        mvc.perform(get("/api/v1/imports")).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(1));
+        mvc.perform(get("/api/v1/imports/{id}",id)).andExpect(status().isOk()).andExpect(jsonPath("$.result.inserted").value(1));
+        switchOwner();
+        mvc.perform(get("/api/v1/imports")).andExpect(status().isOk()).andExpect(jsonPath("$.totalElements").value(0));
+        mvc.perform(get("/api/v1/imports/{id}",id)).andExpect(status().isNotFound());
+    }
     @Test void scopesAllSessionEndpointsToOwner() throws Exception {
         String id=upload(); switchOwner();
         mvc.perform(get("/api/v1/imports/{id}/preview",id)).andExpect(status().isNotFound());
         mvc.perform(delete("/api/v1/imports/{id}",id)).andExpect(status().isNotFound());
         mvc.perform(post("/api/v1/imports/{id}/mapping",id).contentType("application/json").content("""
-            {"dateColumn":"Date","descriptionColumn":"Description","amountColumn":"Amount","dateFormat":"yyyy-MM-dd"}
+            {"dateColumn":"Date","descriptionColumn":"Description","amountColumn":"Amount","dateFormat":"yyyy-MM-dd","accountLabel":"Synthetic account"}
             """)).andExpect(status().isNotFound());
     }
     @Test void boundsSessionsAndRejectsMissingOrMalformedUpload() throws Exception {

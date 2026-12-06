@@ -13,7 +13,7 @@ class CsvParserTest {
     final CsvPreviewMapper mapper = new CsvPreviewMapper();
     MockMultipartFile csv(String text) { return new MockMultipartFile("file","test.csv","text/csv",text.getBytes(StandardCharsets.UTF_8)); }
     CsvMappingRequest mapping(String amount, String debit, String credit, String format) {
-        return new CsvMappingRequest("Date","Description",debit,credit,amount,null,null,format);
+        return new CsvMappingRequest("Date","Description",debit,credit,amount,null,null,format,"Synthetic account");
     }
     @Test
     void parsesBomQuotedCommasAndMultilineCells() {
@@ -27,7 +27,7 @@ class CsvParserTest {
     void classifiesSyntheticFixtureWithoutSavingAnything() throws Exception {
         byte[] bytes=getClass().getResourceAsStream("/fixtures/synthetic-bank.csv").readAllBytes();
         var data=parser.parse(new MockMultipartFile("file","synthetic.csv","text/csv",bytes));
-        var rows=mapper.map(data,new CsvMappingRequest("Date","Narration","Withdrawal","Deposit",null,"Balance","Reference","dd/MM/yyyy"));
+        var rows=mapper.map(data,new CsvMappingRequest("Date","Narration","Withdrawal","Deposit",null,"Balance","Reference","dd/MM/yyyy","Synthetic account"));
         assertEquals(6,rows.size());
         assertEquals("VALID",rows.get(0).status());
         assertEquals("DUPLICATE_CANDIDATE",rows.get(2).status());
