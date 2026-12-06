@@ -70,6 +70,12 @@ Category checks are the same as creation. A supplied category is recorded as `MA
 
 Permanently deletes an owned transaction and returns HTTP 204 with no body. Missing transactions and another owner's transactions return HTTP 404 for both update and delete. A repeated delete returns HTTP 404. Delete has no undo operation.
 
+## Categories
+
+### `GET /api/v1/categories`
+
+Returns an array of `{id, name, type}` category options, sorted by name and ID. Includes only active system/unowned categories and categories owned by the current user. Archived and other users' categories are excluded. The browser uses these options for forms and filters.
+
 ## Errors
 
 Errors use a consistent JSON body with `timestamp`, `status`, `error`, `message`, `path`, and `fieldErrors`. Invalid request bodies return `400`, missing resources return `404`, category business-rule violations return `422`, and unexpected failures return a sanitized `500` response.
