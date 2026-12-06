@@ -94,13 +94,24 @@ Example mapping body:
   "amountColumn": null,
   "balanceColumn": "Balance",
   "referenceColumn": "Reference",
-  "dateFormat": "dd/MM/yyyy"
+  "dateFormat": "dd/MM/yyyy",
+  "accountLabel": "Synthetic savings"
 }
 ```
 
-Map a signed `amountColumn` instead of debit/credit if needed; selected column names must exist and be used only once. File/mapping problems return HTTP 400, oversized uploads return 413, and exhausted preview capacity returns 429. Row errors appear in HTTP 200 preview results rather than rejecting the whole mapping.
+`accountLabel` is required (maximum 120 characters) and scopes duplicate checks to one account. Map a signed `amountColumn` instead of debit/credit if needed; selected column names must exist and be used only once. File/mapping problems return HTTP 400, oversized uploads return 413, and exhausted preview capacity returns 429. Row errors appear in HTTP 200 preview results rather than rejecting the whole mapping.
 
-The summary contains `totalRows`, `validRows`, `invalidRows`, `possibleDuplicates`, and `needsReview`. Rows contain `rowNumber`, `date`, `description`, `amount`, `type`, `balance`, `reference`, `status`, and `messages`. No transactions are saved. See [CSV preview rules](CSV_PREVIEW.md) for supported formats, limits, ownership, expiry and the scope of duplicate candidates. Confirmation is a later phase.
+The summary contains `totalRows`, `validRows`, `invalidRows`, `possibleDuplicates`, and `needsReview`. Rows contain `rowNumber`, `date`, `description`, `amount`, `type`, `balance`, `reference`, `status`, and `messages`. Upload and mapping do not save transactions. See [CSV preview rules](CSV_PREVIEW.md) for supported formats and [confirmed imports](CSV_IMPORTS.md) for persistence, duplicate review and retries.
+
+## CSV confirmation and history
+
+- `POST /api/v1/imports/{id}/confirm`: accepts `idempotencyKey`, `previewVersion`, `acknowledgeReview`, `acceptRejectedRows`, and `decisions` (row-number keys with `IMPORT`/`SKIP`). Returns HTTP 200 with durable inserted/skipped/rejected/review-required counts. Writes are atomic. Missing review choices, stale mapping, confirmed-batch changes or key conflicts return 409.
+- `GET /api/v1/imports?page=0&size=20`: current-owner batch history, newest first. Page is zero-based; size is 1–100. Returns `content`, `page`, `size`, `totalElements`, `totalPages`.
+- `GET /api/v1/imports/{id}`: current-owner batch metadata/status and recorded result, including cancelled/expired/confirmed states. Other owners' batches return 404.
+
+Previews now include `previewVersion` and saved `mapping`, allowing drafts to resume after a restart. `EXACT_DUPLICATE` rows are automatically skipped; ambiguous `DUPLICATE_CANDIDATE` rows require explicit decisions. Draft cancellation keeps metadata/history and removes staging rows. Confirmed imports cannot be cancelled/remapped; retry confirmation with the original key and same request to retrieve the saved result.
+
+See [CSV confirmation contract](CSV_IMPORTS.md) for request examples, identity scope, invalid-row acknowledgement and retention.
 
 ## Errors
 

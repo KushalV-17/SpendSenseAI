@@ -43,4 +43,4 @@ If Google Chrome is already installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:e
 
 ## CSV preview
 
-Use **Preview CSV** above the ledger to upload a synthetic statement, map columns, validate rows and cancel. A downloadable fixture is included in the dialog. This flow does not save transactions. See [CSV preview limits and formats](../docs/CSV_PREVIEW.md). The API remains Spring Boot; uploads are temporary in-memory backend sessions.
+Use **Preview CSV** above the ledger to upload a synthetic statement, map columns, validate rows and cancel. A downloadable fixture is included in the dialog. Upload/mapping do not save transactions. Explicit confirmation saves eligible rows after duplicate decisions and review acknowledgements. Import history retains counts and supports resuming drafts. See [CSV preview limits and formats](../docs/CSV_PREVIEW.md). The API remains Spring Boot; drafts and mapping are persisted in PostgreSQL, survive backend restarts, and expire after 30 minutes. See [confirmation and retry semantics](../docs/CSV_IMPORTS.md).

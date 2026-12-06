@@ -19,5 +19,7 @@ public interface TransactionRepository extends JpaRepository<TransactionRecord, 
             Specification<TransactionRecord> specification,
             Pageable pageable);
 
+    java.util.List<TransactionRecord> findAllByOwner_IdAndTransactionDateInAndAmountIn(
+        UUID owner,java.util.Collection<java.time.LocalDate> dates,java.util.Collection<java.math.BigDecimal> amounts);
 	Optional<TransactionRecord> findByIdAndOwner_Id(UUID id, UUID ownerId);
 }

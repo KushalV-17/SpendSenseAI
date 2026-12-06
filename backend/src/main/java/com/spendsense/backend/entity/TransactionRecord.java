@@ -99,6 +99,11 @@ public class TransactionRecord extends BaseEntity {
 		this.descriptionOriginal = descriptionOriginal;
 	}
 
+    public void imported(UUID batch,String account,String fingerprint,String reference) {
+        this.importBatchId=batch;this.accountLabel=account;this.fingerprint=fingerprint;this.referenceHash=reference;
+        this.source=TransactionSource.CSV_IMPORT;this.needsReview=true;
+    }
+
     public void updateEditableFields(LocalDate date, BigDecimal amount, TransactionType type,
             String description, Category category) {
         this.transactionDate = date;

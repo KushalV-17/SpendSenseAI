@@ -26,6 +26,7 @@ test('uploads maps inspects and cancels a preview without touching transactions'
  for(const [name,value] of [['Date column','Date'],['Description column','Narration'],['Debit / withdrawal column','Withdrawal'],['Credit / deposit column','Deposit'],['Balance column (optional)','Balance'],['Reference column (optional)','Reference']]) {
   await page.getByRole('dialog').getByRole('combobox',{name,exact:true}).selectOption(value);
  }
+ await page.getByLabel('Account label',{exact:true}).fill('Synthetic savings');
  await page.getByRole('button',{name:'Validate mapping'}).click();
  await expect(page.getByText('6 total',{exact:true})).toBeVisible();
  await expect(page.getByText('Date does not match dd/MM/yyyy')).toBeVisible();

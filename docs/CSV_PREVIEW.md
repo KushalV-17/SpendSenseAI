@@ -1,4 +1,4 @@
-# CSV upload and preview (Phase 5)
+# CSV upload and preview (Phases 5–6)
 
 Open **Preview CSV** above the transaction ledger. Download the synthetic example in the upload dialog or use `backend/src/test/resources/fixtures/synthetic-bank.csv`. The example intentionally includes an invalid date, a duplicate candidate, conflicting debit/credit values, quoted commas, and a multiline description.
 
@@ -9,7 +9,7 @@ Open **Preview CSV** above the transaction ledger. Download the synthetic exampl
 5. Inspect counts and per-row messages. Filter results by status; previews paginate at 50 rows in the browser.
 6. Change mappings and validate again, or cancel to discard the session.
 
-Nothing in this flow inserts or updates transactions, categories, or import-batch tables. There is no confirm endpoint or save button in Phase 5. Phase 6 will add confirmed import persistence, retries and ledger duplicate protection.
+Upload and mapping persist batch/staging records but never insert transactions. The explicit Phase 6 confirmation step writes only reviewed/eligible ledger rows. See [confirmed imports](CSV_IMPORTS.md) for duplicate rules, acknowledgements, history and safe retries.
 
 ## Limits and storage
 
@@ -17,9 +17,9 @@ Nothing in this flow inserts or updates transactions, categories, or import-batc
 - At most 1 MiB per file, 2 MiB per multipart request, 2,000 data records, 50 columns, and 4,096 characters per cell.
 - Comma-delimited RFC 4180 parser via Apache Commons CSV 1.14.1, with correctly quoted commas, escaped quotes, multiline fields, CRLF/LF, and optional UTF-8 BOM. Empty lines are skipped.
 - Headers must be unique, non-empty, trimmed, and contain at least two columns. Unequal record widths and malformed quoting reject the file. Control characters other than tab/newline/carriage return are rejected.
-- Previews are held only in backend process memory: maximum 5 sessions per owner and 20 globally. Upload returns 429 when capacity is full.
-- Sessions expire 30 minutes after upload (remapping does not extend expiry). Scheduled cleanup runs every minute; expired sessions are also removed before access. Restarting the backend clears all previews. Multi-instance/shared storage is not implemented.
-- Every session endpoint checks current-owner identity and returns 404 for missing, cancelled, expired or other-owner sessions. Uploaded text is displayed as text, never HTML or spreadsheet formulas. Files are not written to disk or object storage.
+- Previews are persisted in PostgreSQL: maximum 5 active drafts per owner. Upload returns 429 when this capacity is full.
+- Drafts expire 30 minutes after upload (remapping does not extend expiry). Scheduled cleanup removes expired staging rows and preserves batch history; expired access is rejected immediately. Drafts and mapping now survive backend restart.
+- Every session endpoint checks current-owner identity and returns 404 for missing, cancelled, expired or other-owner sessions. Uploaded text is displayed as text, never HTML or spreadsheet formulas. Original file bytes are not stored or sent to object storage; parsed raw staging records are stored in PostgreSQL until confirmation, cancellation or expiry.
 
 ## Formats and classification
 
@@ -33,11 +33,12 @@ Row statuses and summary counts are mutually exclusive:
 
 - `VALID`: structurally valid debit/credit row. This does not mean categorised or confirmed for import.
 - `INVALID`: required values, dates, money, balance, or debit/credit combinations failed validation; messages explain why.
-- `DUPLICATE_CANDIDATE`: repeats an earlier valid row's date, absolute amount, type, and description (case/whitespace normalised) in this file. Only later occurrences are flagged; reference/balance are not identity keys. These may be legitimate repeated transactions, so nothing is automatically dropped.
+- `DUPLICATE_CANDIDATE`: a conservative possible match in this file, saved ledger or prior import receipt. Explicit IMPORT/SKIP is required at confirmation.
+- `EXACT_DUPLICATE`: a known imported file/row identity or bank reference plus matching payload; automatically skipped at confirmation. See the Phase 6 identity rules.
 - `NEEDS_REVIEW`: a valid signed-amount row whose type was inferred. Duplicate-candidate status takes priority for repeated valid rows.
 
-Existing ledger records are **not** scanned for duplicates in this phase. That protection belongs to Phase 6. All amount calculations use `BigDecimal`; the browser preserves amount and balance decimal precision. Record numbers include the header as record 1 and are logical CSV records, which may span multiple physical lines.
+Phase 6 checks saved ledger records and durable receipts in the same owner/account scope, and rechecks at confirmation. All amount calculations use `BigDecimal`; the browser preserves amount and balance decimal precision. Record numbers include the header as record 1 and are logical CSV records, which may span multiple physical lines.
 
 ## Verification
 
-Backend unit/integration tests cover quote and BOM handling, malformed files, limits, grouping, strict dates, per-row validation, duplicates, mapping rules, owner isolation, cancellation, expiration/capacity and unchanged transaction counts after upload/remapping. Frontend component tests cover upload validation, mapping, errors, row messages and cancellation. Playwright tests cover the preview UI at desktop/mobile widths using synthetic API responses; backend tests use H2. No live bank statements or Neon writes are needed for these checks.
+Backend unit/integration tests cover persistent imports (see CSV_IMPORTS.md), quote and BOM handling, malformed files, limits, grouping, strict dates, per-row validation, duplicates, mapping rules, owner isolation, cancellation, expiration/capacity and unchanged transaction counts after upload/remapping. Frontend component tests cover upload validation, mapping, errors, row messages and cancellation. Playwright tests cover the preview UI at desktop/mobile widths using synthetic API responses; backend tests use H2. No live bank statements or Neon writes are needed for these checks.
