@@ -40,3 +40,7 @@ If Google Chrome is already installed, `PLAYWRIGHT_CHANNEL=chrome npm run test:e
 ## Production build
 
 `npm run build` creates `dist/`. A production host must serve these files and route `/api` to Spring Boot on the same origin. The Vite development proxy is not part of the build. Authentication and production deployment remain later work. Fonts use Google Fonts with system-font fallbacks.
+
+## CSV preview
+
+Use **Preview CSV** above the ledger to upload a synthetic statement, map columns, validate rows and cancel. A downloadable fixture is included in the dialog. This flow does not save transactions. See [CSV preview limits and formats](../docs/CSV_PREVIEW.md). The API remains Spring Boot; uploads are temporary in-memory backend sessions.

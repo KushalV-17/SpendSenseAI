@@ -18,3 +18,9 @@ it('supports no-content responses and exposes validation errors',async()=>{
   expect(await request('/transactions/id',{method:'DELETE'})).toBeNull();
   await expect(request('/transactions')).rejects.toMatchObject({fields:{amount:'Invalid'}});
 });
+it('preserves signed balance precision including negative amounts below one rupee',async()=>{
+  vi.stubGlobal('fetch',vi.fn().mockResolvedValue({ok:true,status:200,text:async()=>'{"balance":-0.50,"amount":10.25}'}));
+  const data=await request('/imports/id/preview');
+  expect(data.balance).toBe('-0.50');
+  expect(money(data.balance)).toBe('-₹0.50');
+});

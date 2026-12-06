@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react';
 import { today, validAmount } from './api';
 export const TYPES = ['EXPENSE', 'INCOME', 'TRANSFER', 'REFUND', 'REVERSAL', 'UNKNOWN'];
-export function Modal({ title, children, onClose, busy }) {
+export function Modal({ title, children, onClose, busy, wide = false }) {
   const dialog = useRef(null);
   useEffect(() => { dialog.current.showModal(); return () => dialog.current?.close(); }, []);
-  return <dialog ref={dialog} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}>
+  return <dialog className={wide ? "wide-dialog" : undefined} ref={dialog} aria-labelledby="dialog-title" onCancel={e => { e.preventDefault(); if (!busy) onClose(); }}>
     <div className="modal-head"><h2 id="dialog-title">{title}</h2><button type="button" className="icon-button" aria-label="Close dialog" disabled={busy} onClick={onClose}>×</button></div>
     {children}
   </dialog>;

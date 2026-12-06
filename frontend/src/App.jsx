@@ -1,9 +1,11 @@
 import { useEffect, useState } from 'react';
 import { request, transactionBody, money, dateLabel } from './api';
+import CsvImport from './CsvImport';
 import TransactionForm, { Modal, TYPES } from './TransactionForm';
 
 const EMPTY_FILTERS = { search:'', from:'', to:'', type:'', categoryId:'', needsReview:'', sort:'transactionDate,desc' };
 export default function App() {
+  const [showImport,setShowImport] = useState(false);
   const [filters, setFilters] = useState(EMPTY_FILTERS);
   const [draft, setDraft] = useState(EMPTY_FILTERS);
   const [filterError, setFilterError] = useState('');
@@ -64,7 +66,7 @@ export default function App() {
   return <div className="app-shell">
     <aside className="sidebar"><a className="brand" href="#ledger"><span className="brand-mark">S</span>SpendSense<span className="brand-dot">●</span></a><p className="nav-label">YOUR WORKSPACE</p><nav><a href="#ledger" aria-current="page"><span>▤</span> Transactions</a></nav><div className="sidebar-note"><span className="live-dot"/> Local workspace<p>Your everyday money,<br/>a little more clear.</p></div></aside>
     <div className="workspace"><header className="topbar"><span>Personal finance <span className="slash">/</span> <strong>Ledger</strong></span><span className="profile">K<span>Local account</span></span></header>
-    <main id="ledger"><div className="page-heading"><div><p className="eyebrow">A LITTLE CLARITY, EVERY DAY</p><h1>Your transactions</h1><p className="subtitle">Keep track of what comes in, goes out, and moves around.</p></div><button className="primary add" disabled={categoryState.loading || !!categoryState.error} onClick={() => { setNotice(''); setEditor({transaction:null}); }}><span aria-hidden="true">＋</span> Add transaction</button></div>
+    <main id="ledger"><div className="page-heading"><div><p className="eyebrow">A LITTLE CLARITY, EVERY DAY</p><h1>Your transactions</h1><p className="subtitle">Keep track of what comes in, goes out, and moves around.</p></div><div className="heading-actions"><button onClick={()=>setShowImport(true)}>Preview CSV</button><button className="primary add" disabled={categoryState.loading || !!categoryState.error} onClick={() => { setNotice(''); setEditor({transaction:null}); }}><span aria-hidden="true">＋</span> Add transaction</button></div></div>
       <div className="ledger-summary"><div><span className="summary-icon">▤</span><div><span className="muted">Matching transactions</span><strong>{data ? data.totalElements.toLocaleString('en-IN') : '—'}</strong></div></div><p>All amounts in INR · Dates shown as recorded</p><span className="pill">MANUAL LEDGER</span></div>
       <p role="status" className="notice">{notice}</p>
       {categoryState.error && <div className="error" role="alert">Categories could not be loaded: {categoryState.error} <button onClick={() => setCategoryRetry(n=>n+1)}>Retry categories</button></div>}
@@ -88,6 +90,7 @@ export default function App() {
         <footer className="pagination"><label>Rows per page <select value={size} onChange={e => {setSize(Number(e.target.value));setPage(0);}}>{[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label><span>{data ? `${data.totalElements ? page*size+1 : 0}–${Math.min((page+1)*size,data.totalElements)} of ${data.totalElements}` : '—'}</span><div><button aria-label="Previous page" disabled={!data || page===0} onClick={()=>setPage(p=>p-1)}>←</button><button aria-label="Next page" disabled={!data || data.last} onClick={()=>setPage(p=>p+1)}>→</button></div></footer>
       </section><p className="footnote">A clearer ledger starts with one transaction. Transfers and refunds keep their own types.</p>
     </main></div>
+    {showImport && <CsvImport onClose={()=>setShowImport(false)}/>}
     {editor && <TransactionForm transaction={editor.transaction} categories={categoryState.data} onSave={save} onClose={()=>setEditor(null)}/>}
     {deleting && <Modal title="Delete transaction?" onClose={()=>setDeleting(null)} busy={deletingBusy}><p>Delete “{deleting.description}” for {money(deleting.amount,deleting.currency)}? This permanently removes the transaction and cannot be undone.</p>{deleteError && <p className="error" role="alert">{deleteError}</p>}<div className="modal-actions"><button disabled={deletingBusy} onClick={()=>setDeleting(null)}>Cancel</button><button className="danger" disabled={deletingBusy} onClick={remove}>{deletingBusy ? 'Deleting…' : 'Delete transaction'}</button></div></Modal>}
   </div>;

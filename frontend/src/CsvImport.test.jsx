@@ -1,0 +1,43 @@
+import { it, expect, vi, beforeEach } from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import CsvImport from './CsvImport';
+import { request, ApiError } from './api';
+vi.mock('./api',async original=>({...await original(),request:vi.fn()}));
+beforeEach(()=>{request.mockReset();});
+const session={importId:'import-1',expiresAt:'2026-12-06T12:30:00Z',headers:['Date','Description','Amount'],sampleRows:[['2026-12-01','Coffee','-25.00']],summary:{totalRows:1}};
+const result={...session,summary:{totalRows:1,validRows:0,invalidRows:0,possibleDuplicates:0,needsReview:1},rows:[{rowNumber:2,date:'2026-12-01',description:'Coffee',amount:'25.00',type:'EXPENSE',status:'NEEDS_REVIEW',messages:['Confirm inferred type']} ]};
+async function upload(){
+ await userEvent.upload(screen.getByLabelText('CSV statement'),new File(['Date,Description,Amount\n2026-12-01,Coffee,-25.00'],'sample.csv',{type:'text/csv'}));
+ await userEvent.click(screen.getByRole('button',{name:'Upload for preview'}));
+ await screen.findByText('Map your columns');
+}
+it('requires a CSV file and leaves the ledger untouched',async()=>{
+ render(<CsvImport onClose={()=>{}}/>);
+ await userEvent.click(screen.getByRole('button',{name:'Upload for preview'}));
+ expect(screen.getByRole('alert')).toHaveTextContent('Choose a .csv file.');
+ expect(request).not.toHaveBeenCalled();
+});
+it('uploads, maps, shows review messages and cancels the session',async()=>{
+ request.mockImplementation((path,opts)=>Promise.resolve(path.endsWith('/mapping')?result:opts?.method==='DELETE'?null:session));
+ const close=vi.fn(); render(<CsvImport onClose={close}/>); await upload();
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'Date column',exact:true}),'Date');
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'Description column',exact:true}),'Description');
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'Signed amount column',exact:true}),'Amount');
+ await userEvent.click(screen.getByRole('button',{name:'Validate mapping'}));
+ expect(await screen.findByText('Confirm inferred type')).toBeInTheDocument();
+ expect(screen.getByText('₹25.00')).toBeInTheDocument();
+ await userEvent.click(screen.getByRole('button',{name:'Cancel preview'}));
+ await waitFor(()=>expect(close).toHaveBeenCalled());
+ expect(request.mock.calls.every(([path])=>path.startsWith('/imports'))).toBe(true);
+ expect(request.mock.calls.find(([path,opts])=>path==='/imports/import-1'&&opts.method==='DELETE')).toBeTruthy();
+});
+it('keeps mapping editable when validation fails and allows retry',async()=>{
+ request.mockResolvedValueOnce(session).mockRejectedValueOnce(new ApiError('Choose debit OR credit'));
+ render(<CsvImport onClose={()=>{}}/>); await upload();
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'Date column',exact:true}),'Date');
+ await userEvent.selectOptions(screen.getByRole('combobox',{name:'Description column',exact:true}),'Description');
+ await userEvent.click(screen.getByRole('button',{name:'Validate mapping'}));
+ expect(await screen.findByRole('alert')).toHaveTextContent('Choose debit OR credit');
+ expect(screen.getByRole('combobox',{name:'Date column',exact:true})).toHaveValue('Date');
+});

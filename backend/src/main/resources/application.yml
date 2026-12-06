@@ -3,6 +3,10 @@ spring:
     name: spendsense-backend
   config:
     import: optional:file:./.env[.properties]
+  servlet:
+    multipart:
+      max-file-size: 1MB
+      max-request-size: 2MB
   datasource:
     url: ${SPRING_DATASOURCE_URL}
     username: ${SPRING_DATASOURCE_USERNAME}

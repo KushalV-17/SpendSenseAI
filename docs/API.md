@@ -76,6 +76,32 @@ Permanently deletes an owned transaction and returns HTTP 204 with no body. Miss
 
 Returns an array of `{id, name, type}` category options, sorted by name and ID. Includes only active system/unowned categories and categories owned by the current user. Archived and other users' categories are excluded. The browser uses these options for forms and filters.
 
+## CSV preview sessions
+
+- `POST /api/v1/imports`: multipart form with a `file` field; returns HTTP 201, an `importId`, `UPLOADED` status, `expiresAt`, headers, first 5 raw sample records, and total row count.
+- `GET /api/v1/imports/{id}/preview`: returns the current uploaded or mapped preview.
+- `POST /api/v1/imports/{id}/mapping`: validates the mapping and returns `PREVIEWED` status, summary counts, and all parsed rows with statuses/messages.
+- `DELETE /api/v1/imports/{id}`: discards the preview and returns HTTP 204. Missing/expired/other-owner sessions return 404.
+
+Example mapping body:
+
+```json
+{
+  "dateColumn": "Date",
+  "descriptionColumn": "Narration",
+  "debitColumn": "Withdrawal",
+  "creditColumn": "Deposit",
+  "amountColumn": null,
+  "balanceColumn": "Balance",
+  "referenceColumn": "Reference",
+  "dateFormat": "dd/MM/yyyy"
+}
+```
+
+Map a signed `amountColumn` instead of debit/credit if needed; selected column names must exist and be used only once. File/mapping problems return HTTP 400, oversized uploads return 413, and exhausted preview capacity returns 429. Row errors appear in HTTP 200 preview results rather than rejecting the whole mapping.
+
+The summary contains `totalRows`, `validRows`, `invalidRows`, `possibleDuplicates`, and `needsReview`. Rows contain `rowNumber`, `date`, `description`, `amount`, `type`, `balance`, `reference`, `status`, and `messages`. No transactions are saved. See [CSV preview rules](CSV_PREVIEW.md) for supported formats, limits, ownership, expiry and the scope of duplicate candidates. Confirmation is a later phase.
+
 ## Errors
 
 Errors use a consistent JSON body with `timestamp`, `status`, `error`, `message`, `path`, and `fieldErrors`. Invalid request bodies return `400`, missing resources return `404`, category business-rule violations return `422`, and unexpected failures return a sanitized `500` response.
