@@ -81,3 +81,19 @@ it('recovers a committed result when the confirmation response was lost',async()
  await userEvent.click(screen.getByRole('button',{name:'Confirm import'}));
  expect(await screen.findByText('1 inserted')).toBeInTheDocument();
 });
+
+it('refreshes the preview and exposes duplicate decisions after a confirmation conflict',async()=>{
+ let previews=0;
+ const conflict=new ApiError('Choose a duplicate decision');conflict.status=409;
+ request.mockImplementation(path=>{
+  if(path.endsWith('/preview')){previews++;return Promise.resolve({...result,status:'PREVIEWED',mapping:{dateColumn:'Date',descriptionColumn:'Description',amountColumn:'Amount',accountLabel:'Savings'},rows:previews===1?result.rows:[{...result.rows[0],status:'DUPLICATE_CANDIDATE',messages:['New duplicate match']}]});}
+  if(path.endsWith('/confirm'))return Promise.reject(conflict);
+  return Promise.resolve({status:'PREVIEWED'});
+ });
+ render(<CsvImport importId="import-1" onClose={()=>{}}/>);await screen.findByText('Confirm inferred type');
+ await userEvent.click(screen.getByRole('checkbox',{name:/I reviewed the inferred/}));
+ await userEvent.click(screen.getByRole('button',{name:'Confirm import'}));
+ expect(await screen.findByRole('combobox',{name:'Decision for row 2'})).toBeInTheDocument();
+ expect(screen.getByRole('checkbox',{name:/I reviewed the inferred/})).not.toBeChecked();
+ expect(screen.getByRole('button',{name:'Confirm import'})).toBeDisabled();
+});

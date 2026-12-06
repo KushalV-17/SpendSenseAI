@@ -62,7 +62,14 @@ export default function CsvImport({onClose,onImported = ()=>{},importId = null})
       try {
         const batch=await request(`/imports/${session.importId}`);
         if(batch.status==='CONFIRMED'&&batch.result){setResult(batch.result);onImported(batch.result);}
-        else setError(e.message);
+        else if(e.status===409) {
+          const latest=await request(`/imports/${session.importId}/preview`);
+          setSession(latest);setPreview(latest.status==='PREVIEWED'?latest:null);
+          setMapping(Object.fromEntries(Object.entries({...BLANK_MAPPING,...latest.mapping}).map(([name,value])=>[name,value??''])));
+          setDecisions({});setAcknowledgeReview(false);setAcceptRejectedRows(false);
+          setPage(0);setStatus('');setKey(crypto.randomUUID());
+          setError(`${e.message} Latest preview loaded; review the rows and confirm your choices again.`);
+        } else setError(e.message);
       } catch {setError(e.message);}
     } finally {setBusy(false);}
   }
