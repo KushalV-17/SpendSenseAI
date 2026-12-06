@@ -28,3 +28,7 @@ Flyway runs on backend startup. Migrations are recorded by Flyway and will not b
 ## CSV imports (V3)
 
 `import_batches` stores owner-scoped upload metadata, mapping/version, lifecycle, idempotency key/request digest and recorded result. `import_staging_rows` stores raw cells and normalised preview rows before confirmation, then retains insertion receipts/outcomes after raw cells are cleared. Transaction `import_batch_id` now has a foreign key to its batch. V3 adds tables/indexes and this relationship without deleting the ledger or legacy probe table. See [CSV import lifecycle](CSV_IMPORTS.md).
+
+## Merchant rules (V4)
+
+`merchant_rules` stores owner-scoped original matching keys, corrected display names, exact transaction types and category targets. Its unique key is `(user_id, merchant_key, transaction_type)`. `transactions.merchant_match_key` separates source identity from a corrected display. V4 backfills missing confidence for existing non-null manual categories only; raw descriptions and category choices are preserved. See [categorisation rules](CATEGORISATION.md).

@@ -14,6 +14,8 @@ public interface TransactionService {
             TransactionFilter filter);
 	TransactionResponse update(UUID id, UpdateTransactionRequest request);
 	void delete(UUID id);
+    TransactionResponse correctCategory(UUID id,com.spendsense.backend.dto.request.CategoryCorrectionRequest request);
+    TransactionResponse recategorise(UUID id,boolean overrideManual);
 	TransactionResponse create(CreateTransactionRequest request);
 	TransactionResponse findById(UUID id);
 }

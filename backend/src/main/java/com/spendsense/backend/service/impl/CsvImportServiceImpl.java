@@ -35,13 +35,14 @@ public class CsvImportServiceImpl implements CsvImportService {
     private final ImportStagingRowRepository staging;
     private final UserAccountRepository users;
     private final TransactionRepository transactions;
+    private final com.spendsense.backend.service.CategorisationService categorisation;
     private final ObjectMapper json;
     private final jakarta.persistence.EntityManager em;
     public CsvImportServiceImpl(CurrentUserProvider user,CsvParser parser,CsvPreviewMapper mapper,Clock clock,
             ImportBatchRepository batches,ImportStagingRowRepository staging,UserAccountRepository users,
-            TransactionRepository transactions,ObjectMapper json,jakarta.persistence.EntityManager em) {
+            TransactionRepository transactions,ObjectMapper json,jakarta.persistence.EntityManager em,com.spendsense.backend.service.CategorisationService categorisation) {
         this.user=user;this.parser=parser;this.mapper=mapper;this.clock=clock;this.batches=batches;
-        this.staging=staging;this.users=users;this.transactions=transactions;this.json=json;this.em=em;
+        this.staging=staging;this.users=users;this.transactions=transactions;this.json=json;this.em=em;this.categorisation=categorisation;
     }
     @Transactional
     public CsvPreviewResponse upload(MultipartFile file) {
@@ -108,7 +109,9 @@ public class CsvImportServiceImpl implements CsvImportService {
             throw conflict("Acknowledge that invalid rows will be rejected");
         if(!request.acknowledgeReview() && rows.stream().anyMatch(r->!Set.of("INVALID","EXACT_DUPLICATE").contains(r.status()) && !"SKIP".equals(decisions.get(r.rowNumber()))))
             throw conflict("Acknowledge that imported rows need category/type review");
-        int inserted=0,skipped=0,rejected=0;
+        int inserted=0,skipped=0,rejected=0,reviewRequired=0;
+        var rules=categorisation.prepare(owner.getId());
+        int descriptionColumn=readStrings(batch.getHeadersJson()).indexOf(json.readValue(batch.getMappingJson(),CsvMappingRequest.class).descriptionColumn());
         for(int i=0;i<rows.size();i++) {
             Row row=rows.get(i);String decision=decisions.get(row.rowNumber());
             if(row.status().equals("INVALID")) {
@@ -122,11 +125,13 @@ public class CsvImportServiceImpl implements CsvImportService {
             if(row.status().equals("DUPLICATE_CANDIDATE") && decision==null)
                 throw conflict("Choose IMPORT or SKIP for every possible duplicate, then confirm again");
             if("SKIP".equals(decision)){raw.get(i).finish("SKIPPED");skipped++;continue;}
-            var transaction=new TransactionRecord(owner,row.date(),row.amount(),row.type(),row.description());
+            var transaction=new TransactionRecord(owner,row.date(),row.amount(),row.type(),readStrings(raw.get(i).getRawJson()).get(descriptionColumn));
             transaction.imported(id,batch.getAccountLabel(),raw.get(i).getFingerprint(),raw.get(i).getReferenceHash());
+            categorisation.apply(transaction,false,rules);
+            if(transaction.isNeedsReview())reviewRequired++;
             transactions.save(transaction);raw.get(i).finish("INSERTED");inserted++;
         }
-        var result=new ImportResult(id,"CONFIRMED",inserted,skipped,rejected,inserted);
+        var result=new ImportResult(id,"CONFIRMED",inserted,skipped,rejected,reviewRequired);
         batch.completed(request.idempotencyKey(),requestHash,write(result),clock.instant());
         transactions.flush();staging.flush();batches.flush();
         return result;

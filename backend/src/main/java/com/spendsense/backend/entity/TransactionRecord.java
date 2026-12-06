@@ -46,6 +46,8 @@ public class TransactionRecord extends BaseEntity {
 	@Column(name = "description_original", nullable = false, columnDefinition = "text")
 	private String descriptionOriginal;
 
+    @Column(name="merchant_match_key",length=255)
+    private String merchantMatchKey;
 	@Column(name = "merchant_normalised", length = 255)
 	private String merchantNormalised;
 
@@ -111,10 +113,17 @@ public class TransactionRecord extends BaseEntity {
         this.type = type;
         this.descriptionOriginal = description;
         this.category = category;
-        this.categorisationConfidence = null;
+        this.categorisationConfidence = category == null ? null : new BigDecimal("1.000");
         this.categorisationSource = category == null ? CategorisationSource.UNRESOLVED : CategorisationSource.MANUAL;
         this.needsReview = category == null || type == TransactionType.UNKNOWN;
     }
+
+    public void categorised(Category category,CategorisationSource source,BigDecimal confidence,boolean review) {
+        this.category=category;this.categorisationSource=source;this.categorisationConfidence=confidence;this.needsReview=review;
+    }
+    public String getMerchantMatchKey(){return merchantMatchKey;}
+    public void setMerchantMatchKey(String key){merchantMatchKey=key;}
+    public BigDecimal getCategorisationConfidence(){return categorisationConfidence;}
 
 	public UserAccount getOwner() { return owner; }
 	public LocalDate getTransactionDate() { return transactionDate; }

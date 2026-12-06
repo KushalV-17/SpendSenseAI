@@ -81,7 +81,7 @@ class TransactionControllerTest {
 		return new TransactionResponse(id, LocalDate.of(2026, 11, 2), new BigDecimal("489.25"), "INR",
 				TransactionType.EXPENSE, "Cafe bill", null, null, null,
 				CategorisationSource.UNRESOLVED, true, TransactionSource.MANUAL, null, null,
-				Instant.parse("2026-11-02T10:00:00Z"), Instant.parse("2026-11-02T10:00:00Z"));
+				Instant.parse("2026-11-02T10:00:00Z"), Instant.parse("2026-11-02T10:00:00Z"), null, false);
 	}
 
 	@Test

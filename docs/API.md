@@ -113,6 +113,17 @@ Previews now include `previewVersion` and saved `mapping`, allowing drafts to re
 
 See [CSV confirmation contract](CSV_IMPORTS.md) for request examples, identity scope, invalid-row acknowledgement and retention.
 
+## Categorisation and merchant rules
+
+- `POST /api/v1/transactions/{id}/category`: correct `categoryId`/`merchant` and optionally set `saveRule=true` for future matching transactions. Current non-null corrections are recorded as `MANUAL` and protected. Category null explicitly leaves the transaction unresolved.
+- `POST /api/v1/transactions/{id}/recategorise`: optional `{ "overrideManual": false }` body; manual selections remain protected unless explicitly overridden.
+- `GET /api/v1/merchant-rules`: current-owner rules, including original `matchMerchant`, corrected `merchant`, `type`, `categoryId`, `categoryName` and rule `id`.
+- `DELETE /api/v1/merchant-rules/{id}`: remove an owned rule, HTTP 204; does not rewrite existing transactions.
+
+Transaction responses now include `categorisationConfidence` and `manualLocked`. Listing supports `uncategorised=true|false`, in addition to `needsReview`. Create/PUT without a category can apply deterministic rules; non-null user categories remain manual. Raw descriptions are preserved as supplied, including whitespace. CSV result `reviewRequired` counts inserted rows still needing review after rule evaluation.
+
+See [deterministic categorisation](CATEGORISATION.md) for exact synthetic aliases, safe keyword rules, confidence levels, owner/type scope and explicit manual override.
+
 ## Errors
 
 Errors use a consistent JSON body with `timestamp`, `status`, `error`, `message`, `path`, and `fieldErrors`. Invalid request bodies return `400`, missing resources return `404`, category business-rule violations return `422`, and unexpected failures return a sanitized `500` response.

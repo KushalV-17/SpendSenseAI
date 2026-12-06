@@ -49,7 +49,9 @@ class TransactionServiceImplTest {
 	void setUp() {
 		MockitoAnnotations.openMocks(this);
 		transactionService = new TransactionServiceImpl(
-				transactionRepository, categoryRepository, currentUserProvider, new TransactionMapper());
+				transactionRepository, categoryRepository, currentUserProvider, new TransactionMapper(),
+                org.mockito.Mockito.mock(CategorisationService.class),org.mockito.Mockito.mock(MerchantRuleService.class),
+                org.mockito.Mockito.mock(com.spendsense.backend.repository.UserAccountRepository.class),new com.spendsense.backend.service.impl.MerchantNormalizer());
 	}
 
 	@Test
@@ -63,7 +65,7 @@ class TransactionServiceImplTest {
 
 		TransactionResponse response = transactionService.create(request);
 
-		assertEquals("Cafe bill", response.description());
+		assertEquals(" Cafe bill ", response.description());
 		assertEquals(new BigDecimal("489.25"), response.amount());
 		assertEquals(CategorisationSource.UNRESOLVED, response.categorisationSource());
 		assertTrue(response.needsReview());

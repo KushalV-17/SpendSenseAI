@@ -64,7 +64,7 @@ class TransactionMutationIntegrationTest {
         mvc.perform(put("/api/v1/transactions/{id}", id).contentType("application/json").content(BODY))
             .andExpect(status().isOk()).andExpect(jsonPath("$.id").value(id.toString()))
             .andExpect(jsonPath("$.amount").value(123.45)).andExpect(jsonPath("$.type").value("REFUND"))
-            .andExpect(jsonPath("$.description").value("Refund"))
+            .andExpect(jsonPath("$.description").value(" Refund "))
             .andExpect(jsonPath("$.merchant").value("Store"))
             .andExpect(jsonPath("$.needsReview").value(true));
         em.clear();
