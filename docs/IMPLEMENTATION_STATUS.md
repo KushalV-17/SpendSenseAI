@@ -1,0 +1,21 @@
+# Implementation status
+
+The roadmap is implemented serially in one branch and pull request per phase. Only automated or reproducible verification is recorded here; product acceptance remains with the owner.
+
+## Phases 1–8: merged
+
+Spring Boot/Java 21, Neon PostgreSQL connection, owner-scoped ledger CRUD/filtering, React ledger, CSV preview/staging/idempotent confirmation, merchant/category rules and exact reporting APIs are implemented. Phase 8 validation: Maven clean verify ran 78 tests (77 passed, one PostgreSQL-only skip); separate PostgreSQL reporting run passed all 12 tests including concurrent snapshot consistency. No live Neon data was modified during that verification.
+
+## Phase 9: dashboard
+
+Implemented summary cards, calendar/date presets, currency selection, category and monthly bar charts with exact value labels, top merchants/expenses, recent records, overlapping review counts, coverage warnings and explicit previous-period comparisons. Category, merchant, month and review actions open the scoped ledger. Money calculations use BigInt minor units; only bounded chart geometry converts to Number. No demo records are injected into normal operation.
+
+Verified: frontend unit suite 29/29 passed; production build passed; Chrome Playwright suite 10/10 passed across desktop and mobile, including dashboard totals, scope drill-down and no horizontal viewport overflow. Browser screenshots inspected at both sizes. Dashboard fixtures contain synthetic data only. Separate HTTP reports can observe concurrent commits between requests; each individual backend report has a repeatable-read snapshot. Charts expose their own exact totals. A refresh after ledger mutations reloads the dashboard.
+
+## Remaining
+
+- Phase 10: optional AI provider interface, strict response validation and explicit suggestion review. No paid provider is selected or configured.
+- Phase 11: privacy/reliability review, export/reset workflow, end-to-end integration, synthetic load check and local release instructions.
+- Phase 12: optional authenticated deployment/portfolio work. Hosting and paid services require a user choice; no public deployment is authorized by the local MVP roadmap alone.
+
+Local account mode is unauthenticated and must stay bound to loopback. Neon remains PostgreSQL only. Do not run destructive reset operations on the existing database during development.
