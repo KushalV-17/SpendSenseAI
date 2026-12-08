@@ -49,3 +49,7 @@ Read-only overview, category/source breakdowns, monthly trends, top merchants/ex
 ## Dashboard (Phase 9)
 
 Choose **Dashboard** in the sidebar (or open `/#dashboard`) for recorded income, gross expenses, savings, charts and previous-period comparisons. Apply a date range/currency, then select a category, merchant or monthly value to inspect the matching ledger. Negative savings and missing-income rates are preserved. Coverage is observational; importing some records does not establish a complete bank balance. Charts include exact value tables and labels. See [implementation status](docs/IMPLEMENTATION_STATUS.md).
+
+## Optional suggestions (Phase 10)
+
+The category review dialog can request, reject, or copy an optional suggestion before saving a manual correction. Suggestions are disabled by default. `APP_AI_MODE=mock` enables only a synthetic **Synthetic Cafe → Food & Dining** example; it makes no network calls. See [AI boundaries, validation and provider setup requirements](docs/AI_CATEGORISATION.md). No real provider or billing is configured.

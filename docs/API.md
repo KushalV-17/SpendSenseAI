@@ -148,3 +148,7 @@ See [verified reporting definitions and fixture totals](REPORTING_LOGIC.md) for 
 ## Errors
 
 Errors use a consistent JSON body with `timestamp`, `status`, `error`, `message`, `path`, and `fieldErrors`. Invalid request bodies return `400`, missing resources return `404`, category business-rule violations return `422`, and unexpected failures return a sanitized `500` response.
+
+## Optional category suggestion (Phase 10)
+
+`POST /api/v1/transactions/{id}/ai-suggestion` has no request body. Returns `{status,message,suggestion}`. `SUGGESTED` includes `{categoryId,categoryName,reason,confidence}` (confidence is a decimal string); fallback statuses have null suggestion. Modes are disabled (default) and synthetic mock. Owner mismatch is 404. The endpoint never writes a category; use the existing explicit category correction flow to confirm/edit. See [provider boundaries and validation](AI_CATEGORISATION.md).

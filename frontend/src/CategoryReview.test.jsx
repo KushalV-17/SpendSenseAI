@@ -43,3 +43,19 @@ it('requires confirmation before removing a reusable rule',async()=>{
  await userEvent.click(screen.getByRole('button',{name:'Confirm removal'}));
  expect(await screen.findByText('No reusable merchant rules yet.')).toBeInTheDocument();
 });
+it('previews an optional suggestion and only saves after explicit correction',async()=>{
+ request.mockResolvedValueOnce({status:'SUGGESTED',message:'Not saved',suggestion:{categoryId:'c1',categoryName:'Groceries',reason:'Synthetic example',confidence:'0.750'}}).mockResolvedValueOnce({});
+ render(<CategoryReview transaction={row} categories={categories} onClose={()=>{}} onUpdated={()=>{}}/>);
+ await userEvent.click(screen.getByRole('button',{name:'Request optional suggestion'}));
+ await screen.findByText('Not saved');expect(request.mock.calls).toHaveLength(1);
+ await userEvent.click(screen.getByRole('button',{name:'Use suggestion in form'}));
+ expect(screen.getByRole('combobox',{name:'Correct category'})).toHaveValue('c1');expect(request.mock.calls).toHaveLength(1);
+ await userEvent.click(screen.getByRole('button',{name:'Save correction'}));
+ expect(JSON.parse(request.mock.calls[1][1].body).categoryId).toBe('c1');
+});
+it('rejects suggestions without writing to the ledger',async()=>{
+ request.mockResolvedValue({status:'SUGGESTED',message:'Not saved',suggestion:{categoryId:'c1',categoryName:'Groceries',reason:'Synthetic example',confidence:'0.750'}});
+ render(<CategoryReview transaction={row} categories={categories} onClose={()=>{}} onUpdated={()=>{}}/>);
+ await userEvent.click(screen.getByRole('button',{name:'Request optional suggestion'}));await userEvent.click(await screen.findByRole('button',{name:'Reject suggestion'}));
+ expect(screen.getByRole('combobox',{name:'Correct category'})).toHaveValue('');expect(request.mock.calls).toHaveLength(1);
+});
