@@ -45,3 +45,7 @@ The ledger now has review filters, per-row category/merchant correction, optiona
 ## Reporting APIs (Phase 8)
 
 Read-only overview, category/source breakdowns, monthly trends, top merchants/expenses, pending-classification metrics and previous-period comparisons are implemented. Exact monetary JSON strings, timezone-aware periods and observed-only coverage keep calculations explainable. See [reporting definitions and verified fixtures](docs/REPORTING_LOGIC.md) and [API routes](docs/API.md). No new migration is needed for this phase; restart the backend to load the endpoints. Dashboard/charts remain Phase 9.
+
+## Dashboard (Phase 9)
+
+Choose **Dashboard** in the sidebar (or open `/#dashboard`) for recorded income, gross expenses, savings, charts and previous-period comparisons. Apply a date range/currency, then select a category, merchant or monthly value to inspect the matching ledger. Negative savings and missing-income rates are preserved. Coverage is observational; importing some records does not establish a complete bank balance. Charts include exact value tables and labels. See [implementation status](docs/IMPLEMENTATION_STATUS.md).
