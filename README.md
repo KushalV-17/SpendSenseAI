@@ -44,7 +44,7 @@ The ledger now has review filters, per-row category/merchant correction, optiona
 
 ## Reporting APIs (Phase 8)
 
-Read-only overview, category/source breakdowns, monthly trends, top merchants/expenses, pending-classification metrics and previous-period comparisons are implemented. Exact monetary JSON strings, timezone-aware periods and observed-only coverage keep calculations explainable. See [reporting definitions and verified fixtures](docs/REPORTING_LOGIC.md) and [API routes](docs/API.md). No new migration is needed for this phase; restart the backend to load the endpoints. Dashboard/charts remain Phase 9.
+Read-only overview, category/source breakdowns, monthly trends, top merchants/expenses, pending-classification metrics and previous-period comparisons are implemented. Exact monetary JSON strings, timezone-aware periods and observed-only coverage keep calculations explainable. See [reporting definitions and verified fixtures](docs/REPORTING_LOGIC.md) and [API routes](docs/API.md). No new migration is needed for this phase; restart the backend to load the endpoints. Dashboard/charts are implemented in Phase 9 below.
 
 ## Dashboard (Phase 9)
 
@@ -53,3 +53,10 @@ Choose **Dashboard** in the sidebar (or open `/#dashboard`) for recorded income,
 ## Optional suggestions (Phase 10)
 
 The category review dialog can request, reject, or copy an optional suggestion before saving a manual correction. Suggestions are disabled by default. `APP_AI_MODE=mock` enables only a synthetic **Synthetic Cafe → Food & Dining** example; it makes no network calls. See [AI boundaries, validation and provider setup requirements](docs/AI_CATEGORISATION.md). No real provider or billing is configured.
+
+
+## Local release (Phase 11)
+
+The local MVP now includes **Your data** settings for exact JSON ledger export and a disabled-by-default, explicitly confirmed reset. Backend startup is restricted to numeric loopback addresses; Host/Origin checks protect local browser access. Neon remains the configured remote PostgreSQL storage, so an enabled reset would affect that database. No personal records were modified during release testing.
+
+See the [local setup, verification and backup guide](docs/LOCAL_RELEASE.md), [architecture](docs/ARCHITECTURE.md), [test evidence](docs/VERIFICATION.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md). Optional external AI and authenticated public hosting remain unconfigured; [deployment prerequisites](docs/DEPLOYMENT.md) explain what remains for a remote release.

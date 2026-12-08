@@ -92,6 +92,7 @@ public class TransactionServiceImpl implements TransactionService {
 	@Transactional
 	public TransactionResponse create(CreateTransactionRequest request) {
 		UserAccount owner = currentUserProvider.getCurrentUser();
+        users.lockById(owner.getId()).orElseThrow();
 		Category category = resolveCategory(request.categoryId(), owner, request.type());
 		TransactionRecord transaction = new TransactionRecord(
 				owner, category, request.transactionDate(), request.amount(), request.type(), request.description());
@@ -119,6 +120,7 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public TransactionResponse update(UUID id, UpdateTransactionRequest request) {
         UserAccount owner = currentUserProvider.getCurrentUser();
+        users.lockById(owner.getId()).orElseThrow();
         TransactionRecord transaction = ownedForUpdate(id, owner);
         Category category = resolveCategory(request.categoryId(), owner, request.type());
         boolean narrationChanged=!transaction.getDescriptionOriginal().equals(request.description());
@@ -138,6 +140,7 @@ public class TransactionServiceImpl implements TransactionService {
     @Transactional
     public void delete(UUID id) {
         UserAccount owner = currentUserProvider.getCurrentUser();
+        users.lockById(owner.getId()).orElseThrow();
         transactionRepository.delete(ownedForUpdate(id, owner));
     }
 
