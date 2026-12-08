@@ -39,3 +39,12 @@ The local MVP implementation and automated acceptance are complete. Owner hands-
 Architecture/release documentation and synthetic portfolio screenshots are available. Public hosting, real authentication, HTTPS/secrets, remote backup drills and production acceptance are not implemented or claimed. The owner explicitly chose to keep the completed MVP local and AI disabled. A real AI adapter also awaits provider/budget selection. The current build intentionally cannot expose local-account mode on a public bind address. Future SMS/bank/payment/investment features are outside this MVP.
 
 Local account mode is unauthenticated and must stay bound to loopback. Neon remains PostgreSQL only. Do not run destructive reset operations on the existing database during development.
+
+
+## Frontend TypeScript restructure: verified
+
+Converted all application components/helpers, unit/browser tests, fixtures and Vite/Playwright configuration to TypeScript. Added strict compiler checks to the production build, typed API contracts and component/form/async state, pinned formatter/settings, and feature-based folders. Shared HTTP/money/date/type/UI boundaries are separated; Modal is reusable; the transaction ledger owns filtering/pagination/listing and typed transaction requests. App composes workspace features and modal callbacks. No runtime state/router library was added.
+
+Verification: strict type checking, formatting check, production build and all 35 unit/component tests passed. All 10 desktop/mobile browser scenarios passed (two real-backend fixture-mode entries intentionally skipped). The separate real Chrome to Spring Boot/H2 journey passed after extraction, including exact exports and test-only reset. No remaining JavaScript/JSX source, explicit any or TypeScript suppression directives were found in application/tests. No synthetic report fixtures appear in the production bundle. Dependency install audit reported zero vulnerabilities. Backend application/schema/Neon data were unchanged; the backend browser harness only changed the renamed scenario path from .js to .ts.
+
+See [frontend structure and contribution guide](../frontend/README.md) for folder ownership and commands.

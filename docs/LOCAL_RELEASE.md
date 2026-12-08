@@ -20,6 +20,8 @@ From the repository root:
 ```sh
 ./backend/mvnw -f backend/pom.xml clean verify
 npm --prefix frontend ci
+npm --prefix frontend run typecheck
+npm --prefix frontend run format:check
 npm --prefix frontend test
 npm --prefix frontend run build
 PLAYWRIGHT_CHANNEL=chrome npm --prefix frontend run test:e2e
