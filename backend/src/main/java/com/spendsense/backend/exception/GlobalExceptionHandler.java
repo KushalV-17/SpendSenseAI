@@ -64,7 +64,7 @@ public class GlobalExceptionHandler {
 
 	@ExceptionHandler(org.springframework.web.multipart.MaxUploadSizeExceededException.class)
     public ResponseEntity<ApiErrorResponse> handleOversizedUpload(HttpServletRequest request) {
-        return errorResponse(HttpStatus.PAYLOAD_TOO_LARGE, "CSV exceeds the upload limit", request.getRequestURI(), Map.of());
+        return errorResponse(HttpStatus.PAYLOAD_TOO_LARGE, "Statement exceeds the upload limit", request.getRequestURI(), Map.of());
     }
 
     @ExceptionHandler({org.springframework.web.multipart.support.MissingServletRequestPartException.class,

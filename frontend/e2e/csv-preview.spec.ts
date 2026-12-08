@@ -105,9 +105,9 @@ test('uploads maps inspects and cancels a preview without touching transactions'
     });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Preview CSV' }).click();
+  await page.getByRole('button', { name: 'Import statement' }).click();
   await page
-    .getByLabel('CSV statement')
+    .getByLabel('Statement file')
     .setInputFiles(path.resolve('../backend/src/test/resources/fixtures/synthetic-bank.csv'));
   await page.getByRole('button', { name: 'Upload for preview' }).click();
   for (const [name, value] of [

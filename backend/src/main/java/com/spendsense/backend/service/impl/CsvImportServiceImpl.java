@@ -53,10 +53,10 @@ public class CsvImportServiceImpl implements CsvImportService {
         String name=file.getOriginalFilename().replace('\\','/');name=name.substring(name.lastIndexOf('/')+1);
         if(name.length()>255)name=name.substring(name.length()-255);
         String fileHash;
-        try {fileHash=hash(file.getBytes());}catch(java.io.IOException e){throw CsvParser.bad("Unable to read CSV");}
+        try {fileHash=hash(file.getBytes());}catch(java.io.IOException e){throw CsvParser.bad("Unable to read statement");}
         var batch=batches.saveAndFlush(new ImportBatch(owner,name,fileHash,write(csv.headers()),csv.rows().size(),clock.instant().plus(Duration.ofMinutes(30))));
         var rows=new ArrayList<ImportStagingRow>();
-        for(int i=0;i<csv.rows().size();i++)rows.add(new ImportStagingRow(batch,i+2,write(csv.rows().get(i))));
+        for(int i=0;i<csv.rows().size();i++)rows.add(new ImportStagingRow(batch,csv.rowNumbers().get(i),write(csv.rows().get(i))));
         staging.saveAllAndFlush(rows);
         return render(batch,rows);
     }
@@ -70,7 +70,7 @@ public class CsvImportServiceImpl implements CsvImportService {
         UserAccount owner=lockOwner();var batch=owned(id,owner.getId());mutable(batch);
         if(mapping.accountLabel()==null || mapping.accountLabel().isBlank())throw CsvParser.bad("Enter an account label before mapping");
         var raw=staging.findAllByBatch_IdOrderByRowNumberAsc(id);
-        var csv=new CsvParser.Parsed(readStrings(batch.getHeadersJson()),raw.stream().map(r->readStrings(r.getRawJson())).toList());
+        var csv=new CsvParser.Parsed(readStrings(batch.getHeadersJson()),raw.stream().map(r->readStrings(r.getRawJson())).toList(),raw.stream().map(ImportStagingRow::getRowNumber).toList());
         var rows=mapper.map(csv,mapping);
         String account=mapping.accountLabel().trim();
         // Canonicalise account whitespace/case for both identity scope and mapping identity.

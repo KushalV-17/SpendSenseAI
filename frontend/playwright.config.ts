@@ -12,7 +12,7 @@ export default defineConfig({
     { name: 'mobile', use: { viewport: { width: 390, height: 844 } } },
   ],
   webServer: {
-    command: 'npm run dev',
+    command: process.env.PLAYWRIGHT_REAL_BACKEND ? 'npm run dev -- --bypass-lock' : 'npm run dev',
     url: `http://127.0.0.1:${process.env.PLAYWRIGHT_PORT || 5173}`,
     reuseExistingServer: !process.env.CI && !process.env.PLAYWRIGHT_REAL_BACKEND,
   },

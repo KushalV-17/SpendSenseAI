@@ -30,3 +30,11 @@ The owner should run the normal local app, inspect a synthetic CSV, compare a ch
 ## TypeScript frontend restructure
 
 Strict TypeScript covers application, unit/browser tests, fixtures and tooling configuration. Production build runs type checking first. Formatting check, build, 35 unit/component tests and 10 desktop/mobile browser scenarios passed; the separate real Spring Boot/H2 browser journey also passed. Two real-backend project entries remain intentionally skipped in fixture-only mode. Money precision, filter/pagination and import/review/report/export/reset behavior are covered by existing tests. No backend runtime change or live Neon access was required.
+
+## XLS bank-report support
+
+Backend verification: 112 tests run, 109 passed, zero failures/errors, three pre-existing opt-in skips. New tests cover XLS dates/numbers/text precision, unsupported/encrypted/disguised workbooks, table bounds, bank metadata/header/legend extraction, continued remarks, original physical row numbers through persistence, idempotent confirmation, repeated XLS uploads and cross-format duplicate review. No new SQL/schema change was made.
+
+Frontend: 38 tests, strict production build, formatting check and 10 desktop/mobile fixture scenarios passed. Four real-backend entries are skipped in fixture mode. The separate desktop real-backend run covers both CSV and XLS against a disposable Spring Boot/H2 database. XLS uses a synthetic bank-report fixture and asserts automatic column suggestions, continuation preservation, two inserted records, zero inserted/two skipped on repeat, and independently expected savings of 374.75 with a 74.95% rate. A running normal frontend does not need stopping for this test: its separate port uses Vite's dev-process lock bypass only in explicit real-backend test mode.
+
+The owner-supplied workbook was verified in a read-only parser/mapper invocation; only layout/count information was inspected for implementation. No real records were persisted or used as a committed regression fixture.

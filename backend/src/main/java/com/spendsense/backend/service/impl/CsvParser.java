@@ -22,14 +22,28 @@ public class CsvParser {
     public static final int MAX_ROWS = 2000;
     private static final Set<String> MIME_TYPES = Set.of("text/csv", "application/csv", "text/plain",
             "application/vnd.ms-excel", "application/octet-stream");
-    public record Parsed(List<String> headers, List<List<String>> rows) {}
+    public record Parsed(List<String> headers,List<List<String>> rows,List<Integer> rowNumbers) {
+        public Parsed(List<String> headers,List<List<String>> rows){this(headers,rows,java.util.stream.IntStream.range(0,rows.size()).mapToObj(i->i+2).toList());}
+        public Parsed{if(rowNumbers.size()!=rows.size())throw new IllegalArgumentException("Row number count mismatch");headers=List.copyOf(headers);rows=rows.stream().map(List::copyOf).toList();rowNumbers=List.copyOf(rowNumbers);}
+    }
 
     public Parsed parse(MultipartFile file) {
         String name = file.getOriginalFilename();
         String mime = file.getContentType();
+        boolean xls=name!=null&&name.toLowerCase(Locale.ROOT).endsWith(".xls");
+        if (xls) {
+            if(mime!=null&&!Set.of("application/vnd.ms-excel","application/octet-stream","application/x-excel").contains(mime.toLowerCase(Locale.ROOT).split(";",2)[0].trim()))throw bad("Choose a binary .xls workbook");
+            if(file.isEmpty())throw bad("Statement file is empty");
+            if(file.getSize()>MAX_BYTES)throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"Statement exceeds 1 MiB");
+            try(var input=file.getInputStream()) {
+                byte[] bytes=input.readNBytes(MAX_BYTES+1);
+                if(bytes.length>MAX_BYTES)throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE,"Statement exceeds 1 MiB");
+                return new XlsParser().parse(bytes);
+            }catch(ResponseStatusException e){throw e;}catch(java.io.IOException e){throw bad("Unable to read XLS statement");}
+        }
         if (name == null || !name.toLowerCase(Locale.ROOT).endsWith(".csv")
                 || (mime != null && !MIME_TYPES.contains(mime.toLowerCase(Locale.ROOT).split(";", 2)[0].trim()))) {
-            throw bad("Choose a .csv text file");
+            throw bad("Choose a .csv or .xls statement");
         }
         if (file.isEmpty()) throw bad("CSV file is empty");
         if (file.getSize() > MAX_BYTES) throw new ResponseStatusException(HttpStatus.PAYLOAD_TOO_LARGE, "CSV exceeds 1 MiB");

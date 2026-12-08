@@ -115,9 +115,9 @@ test('confirms reviewed rows and displays durable import history', async ({ page
     return route.fulfill({ status: 201, json: session });
   });
   await page.goto('/');
-  await page.getByRole('button', { name: 'Preview CSV', exact: true }).click();
+  await page.getByRole('button', { name: 'Import statement', exact: true }).click();
   await page
-    .getByLabel('CSV statement')
+    .getByLabel('Statement file')
     .setInputFiles(path.resolve('../backend/src/test/resources/fixtures/synthetic-bank.csv'));
   await page.getByRole('button', { name: 'Upload for preview' }).click();
   await page.getByLabel('Account label', { exact: true }).fill('Synthetic savings');

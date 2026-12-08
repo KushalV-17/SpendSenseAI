@@ -154,7 +154,7 @@ export default function TransactionLedger({
         <div className="heading-actions">
           <button onClick={onRules}>Merchant rules</button>
           <button onClick={onHistory}>Import history</button>
-          <button onClick={onImport}>Preview CSV</button>
+          <button onClick={onImport}>Import statement</button>
           <button
             className="primary add"
             disabled={categoriesLoading || !!categoriesError}

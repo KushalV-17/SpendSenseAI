@@ -86,7 +86,7 @@ export default function Dashboard({ revision, onDrill, onAdd, onImport }: Dashbo
           <p className="subtitle">A report of what you’ve recorded. Every number has a trail.</p>
         </div>
         <div className="heading-actions">
-          <button onClick={onImport}>Upload CSV</button>
+          <button onClick={onImport}>Import statement</button>
           <button className="primary" onClick={onAdd}>
             Add transaction
           </button>
