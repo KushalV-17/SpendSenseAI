@@ -1,5 +1,5 @@
 import { it,expect,vi,beforeEach } from 'vitest';
-import { render,screen,waitFor,fireEvent } from '@testing-library/react';
+import { render,screen,waitFor,fireEvent,within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import Dashboard from './Dashboard';
 import App from './App';
@@ -39,4 +39,15 @@ it('applies dashboard drill-down filters to the actual ledger request',async()=>
  await screen.findByText('₹1,149.90');await userEvent.click(screen.getByRole('button',{name:/Groceries\s*₹300.15/}));
  await waitFor(()=>expect(request.mock.calls.some(([p])=>p.startsWith('/transactions?')&&p.includes('categoryId=grocery')&&p.includes('type=EXPENSE')&&p.includes('currency=INR'))).toBe(true));
  expect(screen.getByLabelText('Category',{exact:true})).toBeVisible();
+});
+
+it('keeps the same visual scale across months with different totals',async()=>{
+ request.mockImplementation(path=>{const result=path.startsWith('/transactions')?recent:reportFixture(path.split('?')[0].split('/').pop());
+  if(path.includes('/monthly-trend'))result.months.push({...result.months[0],month:'2026-12',totals:{...result.months[0].totals,income:'150.03',expenses:'0.00'}});
+  return Promise.resolve(result);
+ });
+ render(<Dashboard/>);await screen.findByText('₹1,149.90');
+ const table=screen.getByRole('table',{name:'Monthly exact income and gross expenses, with relative bars'}),rows=within(table).getAllByRole('row');
+ expect(rows[1].querySelector('.income > span')).toHaveStyle({width:'100%'});
+ expect(rows[2].querySelector('.income > span')).toHaveStyle({width:'10%'});
 });

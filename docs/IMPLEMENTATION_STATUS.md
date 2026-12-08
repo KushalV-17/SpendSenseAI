@@ -27,7 +27,7 @@ Final evidence:
 - Backend clean verify: 98 tests, 95 passed, zero failures/errors, three opt-in skips (PostgreSQL snapshot, synthetic load, real browser journey).
 - Separate PostgreSQL 16 run: all 18 reporting/release/load tests passed, including the snapshot and synthetic load checks. Temporary cluster stopped afterward.
 - Separate real Chrome to Spring Boot/H2 journey: passed manual entry, CSV confirmation, category review, reports, JSON download and reset of isolated test data. Test server closed afterward.
-- Frontend unit/component suite: 34 tests passed; production build passed.
+- Frontend unit/component suite: 35 tests passed; production build passed.
 - Browser regression: 10 desktop/mobile scenarios passed; the two real-backend project entries are deliberately skipped in fixture mode and covered by the separate real journey on desktop.
 - Credential-pattern scan found only the documented placeholder JDBC example; no tracked ignored secret/build paths. Application logs include failure class/outcome metadata without record payloads.
 - 10,000 synthetic PostgreSQL rows: exact expected totals verified over 20 warmed overview runs; median 13 ms, p95 21 ms, max 84 ms. This is a local serial check, not a production capacity claim.

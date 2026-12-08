@@ -6,7 +6,7 @@ One Java 21 Spring Boot backend, one React/Vite frontend and PostgreSQL hosted o
 
 ## Phase 9: exact chart labels without a new dependency
 
-Category and monthly charts use accessible HTML bars and tables. Financial amounts stay decimal strings and BigInt minor units in the browser. Only ratios bounded to 0–100% become Number values for CSS widths. This avoids adding a chart package or losing precision for large amounts. Labels and tables preserve exact backend totals, including negative savings and unavailable rates. The existing JavaScript frontend remains JavaScript; a TypeScript conversion is unrelated to the dashboard increment.
+Category and monthly charts use accessible HTML bars and tables. Financial amounts stay decimal strings and BigInt minor units in the browser. Only ratios bounded to 0–100% become Number values for CSS widths. Monthly bars share one maximum across the full series so comparisons use a consistent visual scale. This avoids adding a chart package or losing precision for large amounts. Labels and tables preserve exact backend totals, including negative savings and unavailable rates. The existing JavaScript frontend remains JavaScript; a TypeScript conversion is unrelated to the dashboard increment.
 
 Reports are separate read requests: a concurrent change may appear between panels. Each report is internally consistent. Users can refresh the report; there is no claim of an atomic dashboard-wide snapshot.
 
