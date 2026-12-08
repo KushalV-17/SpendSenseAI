@@ -152,3 +152,11 @@ Errors use a consistent JSON body with `timestamp`, `status`, `error`, `message`
 ## Optional category suggestion (Phase 10)
 
 `POST /api/v1/transactions/{id}/ai-suggestion` has no request body. Returns `{status,message,suggestion}`. `SUGGESTED` includes `{categoryId,categoryName,reason,confidence}` (confidence is a decimal string); fallback statuses have null suggestion. Modes are disabled (default) and synthetic mock. Owner mismatch is 404. The endpoint never writes a category; use the existing explicit category correction flow to confirm/edit. See [provider boundaries and validation](AI_CATEGORISATION.md).
+
+## Local data management (Phase 11)
+
+- `GET /api/v1/data/status`: current-owner transaction/import/rule/custom-category counts and server `resetEnabled` flag.
+- `GET /api/v1/data/export`: versioned current-owner ledger JSON attachment, monetary values as exact decimal strings. Optional inclusive `from`/`to` must be supplied together; whole ledger if omitted. Up to 25,000 rows; 413 requires smaller date ranges or a database backup. This is not a complete backup/restore format.
+- `POST /api/v1/data/reset`: disabled by default (403). With deliberate server opt-in, accepts `{ "backupConfirmed": true, "confirmation": "DELETE MY LOCAL DATA" }`. Both are independently validated. Atomically deletes current-owner ledger, staging/import history/receipts, rules and custom categories; preserves the user, system categories, other owners and schema. Re-import after reset is possible because receipts were deleted.
+
+All local API responses have `Cache-Control: no-store`. Origin, cross-site fetch and Host checks apply even to multipart requests. Local account mode is restricted to numeric loopback startup addresses. These are local browser protections, not real authentication. See [local release and backups](LOCAL_RELEASE.md).

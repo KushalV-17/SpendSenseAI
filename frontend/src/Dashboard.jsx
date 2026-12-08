@@ -19,6 +19,7 @@ export default function Dashboard({revision,onDrill,onAdd,onImport}) {
   function apply(e){e.preventDefault();if(!draft.from||!draft.to||draft.from>draft.to){setError('Choose an ordered start and end date.');return;}if(!/^[A-Z]{3}$/.test(currency.trim().toUpperCase())){setError('Use a three-letter currency code.');return;}setError('');setRange({...draft});setSelectedCurrency(currency.trim().toUpperCase());}
   function choose(value){setPreset(value);if(value!=='custom')setDraft(dateRange(value));}
   const data=state.data;
+  const trendMaximum=data?data.trend.months.flatMap(m=>[m.totals.income,m.totals.expenses]).reduce((max,value)=>minor(value)>minor(max)?value:max,'0.00'):'0.00';
   const drill=filters=>onDrill({...range,currency:selectedCurrency,...filters});
   const cash=value=>money(value,selectedCurrency);
   return <section className="dashboard" aria-label="Financial dashboard">
@@ -47,10 +48,9 @@ export default function Dashboard({revision,onDrill,onAdd,onImport}) {
           <ul className="chart-list">{data.expenses.categories.map(c=><li key={c.categoryId||'none'}><button className="chart-button" onClick={()=>drill({type:'EXPENSE',...(c.categoryId?{categoryId:c.categoryId}:{uncategorised:'true'})})}><span>{c.categoryName}{c.archived?' (archived)':''}</span><strong>{cash(c.amount)}</strong><span className="bar-track"><span style={{width:`${barWidth(c.amount,data.expenses.totalAmount)}%`}}/></span><span>{c.count} transactions · {c.percentage??'—'}%</span></button></li>)}</ul>
           <p className="footnote">Category total: {cash(sumMoney(data.expenses.categories.map(c=>c.amount)))}. Select a category to inspect its transactions.</p>
         </article>
-        <article className="report-card"><h2>Income and expenses by month</h2><p>Selected dates only; empty months stay visible.</p>
+        <article className="report-card"><h2>Income and expenses by month</h2><p>Selected dates only; empty months stay visible. All months share one bar scale.</p>
           <div className="trend-scroll"><table><caption className="sr-only">Monthly exact income and gross expenses, with relative bars</caption><thead><tr><th>Month</th><th>Income</th><th>Expenses</th></tr></thead><tbody>{data.trend.months.map(m=>{
-            const max=minor(m.totals.income)>minor(m.totals.expenses)?m.totals.income:m.totals.expenses;
-            return <tr key={m.month}><th scope="row">{m.month}</th>{['income','expenses'].map(key=><td key={key}><button className="chart-button" onClick={()=>drill({from:m.period.from,to:m.period.to,type:key==='income'?'INCOME':'EXPENSE'})}>{cash(m.totals[key])}<span className={`bar-track ${key}`}><span style={{width:`${barWidth(m.totals[key],max)}%`}}/></span></button></td>)}</tr>;
+            return <tr key={m.month}><th scope="row">{m.month}</th>{['income','expenses'].map(key=><td key={key}><button className="chart-button" onClick={()=>drill({from:m.period.from,to:m.period.to,type:key==='income'?'INCOME':'EXPENSE'})}>{cash(m.totals[key])}<span className={`bar-track ${key}`}><span style={{width:`${barWidth(m.totals[key],trendMaximum)}%`}}/></span></button></td>)}</tr>;
           })}</tbody></table></div>
           <p className="footnote">Period income {cash(sumMoney(data.trend.months.map(m=>m.totals.income)))} · expenses {cash(sumMoney(data.trend.months.map(m=>m.totals.expenses)))}</p>
         </article>

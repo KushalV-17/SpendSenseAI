@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { request, transactionBody, money, dateLabel } from './api';
+import DataManagement from './DataManagement';
 import Dashboard from './Dashboard';
 import CsvImport from './CsvImport';
 import CategoryReview from './CategoryReview';
@@ -9,6 +10,7 @@ import TransactionForm, { Modal, TYPES } from './TransactionForm';
 
 const EMPTY_FILTERS = { currency:'', merchant:'', merchantExact:'', merchantMissing:'', search:'', from:'', to:'', type:'', categoryId:'', needsReview:'', sort:'transactionDate,desc', uncategorised:'' };
 export default function App() {
+  const [showData,setShowData]=useState(false);
   const [view,setView]=useState(location.hash==='#dashboard'?'dashboard':'ledger');
   useEffect(()=>{const update=()=>setView(location.hash==='#dashboard'?'dashboard':'ledger');window.addEventListener('hashchange',update);return()=>window.removeEventListener('hashchange',update);},[]);
   function drill(filters){const next={...EMPTY_FILTERS,...filters};setFilters(next);setDraft(next);setPage(0);setView('ledger');location.hash='ledger';}
@@ -40,6 +42,7 @@ export default function App() {
     return () => { active = false; controller.abort(); };
   }, [categoryRetry]);
   useEffect(() => {
+    if(view!=='ledger')return;
     const controller = new AbortController(); let active = true;
     setListing({ loading:true, data:null, error:'' });
     const query = new URLSearchParams({ page:String(page), size:String(size) });
@@ -50,7 +53,7 @@ export default function App() {
       setListing({ loading:false, data, error:'' });
     }).catch(error => { if (active && error.name !== 'AbortError') setListing({ loading:false, data:null, error:error.message }); });
     return () => { active = false; controller.abort(); };
-  }, [filters,page,size,revision]);
+  }, [filters,page,size,revision,view]);
 
   function applyFilters(e) {
     e.preventDefault();
@@ -79,7 +82,7 @@ export default function App() {
   const field = (name,label,type = 'text') => <label>{label}<input type={type} value={draft[name]} onChange={e => setDraft({...draft,[name]:e.target.value})}/></label>;
   const select = (name,label,options) => <label>{label}<select value={draft[name]} onChange={e => setDraft({...draft,[name]:e.target.value})}>{options.map(([value,text]) => <option key={value} value={value}>{text}</option>)}</select></label>;
   return <div className="app-shell">
-    <aside className="sidebar"><a className="brand" href="#ledger"><span className="brand-mark">S</span>SpendSense<span className="brand-dot">●</span></a><p className="nav-label">YOUR WORKSPACE</p><nav><a href="#dashboard" aria-current={view==='dashboard'?'page':undefined} onClick={()=>setView('dashboard')}>◫ Dashboard</a><a href="#ledger" aria-current={view==='ledger'?'page':undefined} onClick={()=>setView('ledger')}><span>▤</span> Transactions</a></nav><div className="sidebar-note"><span className="live-dot"/> Local workspace<p>Your everyday money,<br/>a little more clear.</p></div></aside>
+    <aside className="sidebar"><a className="brand" href="#ledger"><span className="brand-mark">S</span>SpendSense<span className="brand-dot">●</span></a><p className="nav-label">YOUR WORKSPACE</p><nav><a href="#dashboard" aria-current={view==='dashboard'?'page':undefined} onClick={()=>setView('dashboard')}>◫ Dashboard</a><a href="#ledger" aria-current={view==='ledger'?'page':undefined} onClick={()=>setView('ledger')}><span>▤</span> Transactions</a></nav><button className="text-button" onClick={()=>setShowData(true)}>Your data</button><div className="sidebar-note"><span className="live-dot"/> Local workspace<p>Your everyday money,<br/>a little more clear.</p></div></aside>
     <div className="workspace"><header className="topbar"><span>Personal finance <span className="slash">/</span> <strong>{view==='dashboard'?'Dashboard':'Ledger'}</strong></span><span className="profile">K<span>Local account</span></span></header>
     <main id="ledger">{view==='dashboard'&&<Dashboard revision={revision} onDrill={drill} onAdd={()=>setEditor({transaction:null})} onImport={()=>{setResumeImport(null);setShowImport(true);}}/>}<div hidden={view!=='ledger'}><div className="page-heading"><div><p className="eyebrow">A LITTLE CLARITY, EVERY DAY</p><h1>Your transactions</h1><p className="subtitle">Keep track of what comes in, goes out, and moves around.</p></div><div className="heading-actions"><button onClick={()=>setShowRules(true)}>Merchant rules</button><button onClick={()=>setShowHistory(true)}>Import history</button><button onClick={()=>{setResumeImport(null);setShowImport(true);}}>Preview CSV</button><button className="primary add" disabled={categoryState.loading || !!categoryState.error} onClick={() => { setNotice(''); setEditor({transaction:null}); }}><span aria-hidden="true">＋</span> Add transaction</button></div></div>
       <div className="ledger-summary"><div><span className="summary-icon">▤</span><div><span className="muted">Matching transactions</span><strong>{data ? data.totalElements.toLocaleString('en-IN') : '—'}</strong></div></div><p>{filters.currency?`Amounts in ${filters.currency}`:'Amounts carry their recorded currency'} · Dates shown as recorded</p><span className="pill">MANUAL LEDGER</span></div>
@@ -106,6 +109,7 @@ export default function App() {
         <footer className="pagination"><label>Rows per page <select value={size} onChange={e => {setSize(Number(e.target.value));setPage(0);}}>{[10,20,50,100].map(n=><option key={n}>{n}</option>)}</select></label><span>{data ? `${data.totalElements ? page*size+1 : 0}–${Math.min((page+1)*size,data.totalElements)} of ${data.totalElements}` : '—'}</span><div><button aria-label="Previous page" disabled={!data || page===0} onClick={()=>setPage(p=>p-1)}>←</button><button aria-label="Next page" disabled={!data || data.last} onClick={()=>setPage(p=>p+1)}>→</button></div></footer>
       </section><p className="footnote">A clearer ledger starts with one transaction. Transfers and refunds keep their own types.</p></div>
     </main></div>
+    {showData&&<DataManagement onClose={()=>setShowData(false)} onReset={()=>{setShowData(false);resetFilters();setRevision(n=>n+1);setCategoryRetry(n=>n+1);setNotice('Workspace reset. Import receipts and saved rules were removed.');}}/>}
     {showRules&&<MerchantRules onClose={()=>setShowRules(false)}/>}
     {reviewing&&<CategoryReview transaction={reviewing} categories={categoryState.data} onClose={()=>setReviewing(null)} onUpdated={message=>{setReviewing(null);setNotice(message);setRevision(n=>n+1);}}/>}
     {showHistory && <ImportHistory onClose={()=>setShowHistory(false)} onResume={id=>{setResumeImport(id);setShowHistory(false);setShowImport(true);}}/>}

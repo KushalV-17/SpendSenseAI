@@ -44,14 +44,17 @@ class TransactionServiceImplTest {
 	private CurrentUserProvider currentUserProvider;
 
 	private TransactionServiceImpl transactionService;
+    private com.spendsense.backend.repository.UserAccountRepository users;
 
 	@BeforeEach
 	void setUp() {
 		MockitoAnnotations.openMocks(this);
-		transactionService = new TransactionServiceImpl(
+		users=org.mockito.Mockito.mock(com.spendsense.backend.repository.UserAccountRepository.class);
+        org.mockito.Mockito.when(users.lockById(org.mockito.ArgumentMatchers.nullable(UUID.class))).thenReturn(Optional.of(new UserAccount()));
+        transactionService = new TransactionServiceImpl(
 				transactionRepository, categoryRepository, currentUserProvider, new TransactionMapper(),
                 org.mockito.Mockito.mock(CategorisationService.class),org.mockito.Mockito.mock(MerchantRuleService.class),
-                org.mockito.Mockito.mock(com.spendsense.backend.repository.UserAccountRepository.class),new com.spendsense.backend.service.impl.MerchantNormalizer());
+                users,new com.spendsense.backend.service.impl.MerchantNormalizer());
 	}
 
 	@Test
