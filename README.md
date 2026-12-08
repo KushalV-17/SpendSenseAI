@@ -60,3 +60,8 @@ The category review dialog can request, reject, or copy an optional suggestion b
 The local MVP now includes **Your data** settings for exact JSON ledger export and a disabled-by-default, explicitly confirmed reset. Backend startup is restricted to numeric loopback addresses; Host/Origin checks protect local browser access. Neon remains the configured remote PostgreSQL storage, so an enabled reset would affect that database. No personal records were modified during release testing.
 
 See the [local setup, verification and backup guide](docs/LOCAL_RELEASE.md), [architecture](docs/ARCHITECTURE.md), [test evidence](docs/VERIFICATION.md) and [implementation status](docs/IMPLEMENTATION_STATUS.md). Optional external AI and authenticated public hosting remain unconfigured; [deployment prerequisites](docs/DEPLOYMENT.md) explain what remains for a remote release.
+
+
+## TypeScript frontend structure
+
+The frontend now uses strict TypeScript, feature-based folders, shared UI/API utilities and colocated tests. `npm --prefix frontend run build` includes type checking. See the [frontend structure and contribution guide](frontend/README.md) for folder ownership, formatting and verification commands.

@@ -1,6 +1,6 @@
 # Architecture
 
-SpendSense is a modular monolith: React/Vite UI, Java 21 Spring Boot REST service and PostgreSQL on Neon. Neon is used only for PostgreSQL. The frontend uses the existing JavaScript implementation. Financial totals never depend on AI, browser floating-point arithmetic or a chart library.
+SpendSense is a modular monolith: React/Vite UI, Java 21 Spring Boot REST service and PostgreSQL on Neon. Neon is used only for PostgreSQL. The frontend uses strict TypeScript and feature-based folders for transactions, imports, reports and data settings, with shared HTTP, UI, types and utilities. Financial totals never depend on AI, browser floating-point arithmetic or a chart library.
 
 ```mermaid
 flowchart LR

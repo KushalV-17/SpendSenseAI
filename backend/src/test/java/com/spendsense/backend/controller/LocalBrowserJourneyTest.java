@@ -25,7 +25,7 @@ class LocalBrowserJourneyTest {
  @MockitoBean CurrentUserProvider current;
  @Test void exercisesRealBrowserAndBackend()throws Exception{
   var owner=users.saveAndFlush(new UserAccount());when(current.getCurrentUser()).thenReturn(owner);categories.saveAndFlush(new Category(owner,"Food & Dining",CategoryType.EXPENSE));
-  var process=new ProcessBuilder("npm","run","test:e2e","--","e2e/local-journey.spec.js","--project=desktop");process.directory(Path.of("../frontend").toFile());var log=java.nio.file.Files.createTempFile("spendsense-real-browser-", ".log");process.redirectErrorStream(true);process.redirectOutput(log.toFile());
+  var process=new ProcessBuilder("npm","run","test:e2e","--","e2e/local-journey.spec.ts","--project=desktop");process.directory(Path.of("../frontend").toFile());var log=java.nio.file.Files.createTempFile("spendsense-real-browser-", ".log");process.redirectErrorStream(true);process.redirectOutput(log.toFile());
   var env=process.environment();env.put("VITE_BACKEND_URL","http://127.0.0.1:"+port);env.put("VITE_PORT","15173");env.put("PLAYWRIGHT_PORT","15173");env.put("PLAYWRIGHT_REAL_BACKEND","true");env.putIfAbsent("PLAYWRIGHT_CHANNEL","chrome");
   Process child=process.start();try{assertTrue(child.waitFor(90,TimeUnit.SECONDS),"Browser journey timed out");assertEquals(0,child.exitValue(),"Browser journey failed; output: "+java.nio.file.Files.readString(log));}finally{if(child.isAlive())child.destroyForcibly();}
  }

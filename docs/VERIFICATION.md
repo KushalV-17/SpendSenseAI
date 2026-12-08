@@ -25,3 +25,8 @@ The PR review found an alternate-path bypass in the initial raw-URI prefix guard
 ## Acceptance that remains human or optional
 
 The owner should run the normal local app, inspect a synthetic CSV, compare a chosen period against the ledger and accept the product behavior. A real personal-database backup/restore drill, real-provider evaluation and authenticated remote hosting are not claimed. Each needs the owner's environment/service choices. No financial-completeness claim is made from partial imported records.
+
+
+## TypeScript frontend restructure
+
+Strict TypeScript covers application, unit/browser tests, fixtures and tooling configuration. Production build runs type checking first. Formatting check, build, 35 unit/component tests and 10 desktop/mobile browser scenarios passed; the separate real Spring Boot/H2 browser journey also passed. Two real-backend project entries remain intentionally skipped in fixture-only mode. Money precision, filter/pagination and import/review/report/export/reset behavior are covered by existing tests. No backend runtime change or live Neon access was required.
