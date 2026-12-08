@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { request } from './api';
 import { Modal } from './TransactionForm';
 export default function CategoryReview({transaction,categories,onClose,onUpdated}) {
+  const [suggestion,setSuggestion]=useState(null),[suggestionMessage,setSuggestionMessage]=useState('');
   const [merchant,setMerchant]=useState(transaction.merchant||'');
   const [categoryId,setCategoryId]=useState(transaction.categoryId||'');
   const [saveRule,setSaveRule]=useState(false),[overrideManual,setOverrideManual]=useState(false);
@@ -10,6 +11,11 @@ export default function CategoryReview({transaction,categories,onClose,onUpdated
   async function correct(e){
     e.preventDefault();setBusy(true);setError('');
     try {await request(`/transactions/${transaction.id}/category`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({categoryId:categoryId||null,merchant,saveRule})});onUpdated('Category correction saved.');}
+    catch(e){setError(e.message);}finally{setBusy(false);}
+  }
+  async function suggest(){
+    setBusy(true);setError('');setSuggestion(null);setSuggestionMessage('');
+    try{const data=await request(`/transactions/${transaction.id}/ai-suggestion`,{method:'POST'});setSuggestion(data.suggestion);setSuggestionMessage(data.message);}
     catch(e){setError(e.message);}finally{setBusy(false);}
   }
   async function rerun(){
@@ -29,6 +35,11 @@ export default function CategoryReview({transaction,categories,onClose,onUpdated
       <p className="hint">A correction confirms this category for this transaction. A reusable rule remembers the original detected merchant and applies your corrected name/category to later matching {transaction.type.toLowerCase()} transactions; it does not change earlier manual selections.</p>
       <div className="modal-actions"><button type="button" disabled={busy} onClick={onClose}>Cancel</button><button className="primary" disabled={busy}>{busy?'Saving…':'Save correction'}</button></div>
     </form>
+    <div className="rerun-rules"><h3>Optional category suggestion</h3><p className="hint">Disabled by default. The synthetic mock makes no external calls. A suggestion never changes the ledger until you save a correction.</p>
+      <button type="button" disabled={busy||transaction.manualLocked} onClick={suggest}>Request optional suggestion</button>
+      {suggestionMessage&&<p role="status">{suggestionMessage}</p>}
+      {suggestion&&<div className="import-banner"><strong>{suggestion.categoryName}</strong><p>{suggestion.reason} · Confidence {suggestion.confidence}</p><button type="button" disabled={busy} onClick={()=>{setCategoryId(suggestion.categoryId);setSuggestion(null);setSuggestionMessage('Suggestion copied to the category field. Review it, then Save correction to apply.');}}>Use suggestion in form</button><button type="button" disabled={busy} onClick={()=>{setSuggestion(null);setSuggestionMessage('Suggestion dismissed. Nothing was changed.');}}>Reject suggestion</button></div>}
+    </div>
     <div className="rerun-rules"><h3>Re-evaluate automatic rules</h3><p className="hint">This uses saved rules, exact synthetic aliases and safe synthetic keywords. Unsaved edits above are not applied.</p>
       {transaction.manualLocked&&<label className="check-label"><input type="checkbox" disabled={busy} checked={overrideManual} onChange={e=>setOverrideManual(e.target.checked)}/>Allow replacing this manually confirmed category</label>}
       <button type="button" disabled={busy} onClick={rerun}>Re-run automatic rules</button>

@@ -12,9 +12,13 @@ Implemented summary cards, calendar/date presets, currency selection, category a
 
 Verified: frontend unit suite 29/29 passed; production build passed; Chrome Playwright suite 10/10 passed across desktop and mobile, including dashboard totals, scope drill-down and no horizontal viewport overflow. Browser screenshots inspected at both sizes. Dashboard fixtures contain synthetic data only. Separate HTTP reports can observe concurrent commits between requests; each individual backend report has a repeatable-read snapshot. Charts expose their own exact totals. A refresh after ledger mutations reloads the dashboard.
 
-## Remaining
+## Phase 10: optional suggestion scaffold
 
-- Phase 10: optional AI provider interface, strict response validation and explicit suggestion review. No paid provider is selected or configured.
+Implemented disabled-by-default provider interface and synthetic mock, strict four-field JSON/category validation, bounded executor/deadline/failure fallback, sanitised merchant-only context and metadata-only usage logs. Suggestions never mutate the ledger. Review UI supports reject/copy/edit and separate explicit saving; manual confirmations stay protected.
+
+Verified: backend clean verify passed 88 tests (87 passed, one PostgreSQL-only skip); 31 frontend tests passed; production build passed; all 10 existing desktop/mobile browser scenarios passed. Unit/HTTP checks cover malformed/unknown output, timeout/failure, minimised input, ownership and no writes until explicit confirmation. No paid calls, credentials or real provider were used. Real adapter and optional narrative remain deferred until provider/budget choice.
+
+## Remaining
 - Phase 11: privacy/reliability review, export/reset workflow, end-to-end integration, synthetic load check and local release instructions.
 - Phase 12: optional authenticated deployment/portfolio work. Hosting and paid services require a user choice; no public deployment is authorized by the local MVP roadmap alone.
 
