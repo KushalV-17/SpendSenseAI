@@ -1,6 +1,8 @@
+import path from 'node:path';
 import type { LedgerExport } from '../src/features/data/types';
 import { test, expect } from '@playwright/test';
 import fs from 'node:fs/promises';
+test.describe.configure({ mode: 'serial' });
 test.skip(
   !process.env.PLAYWRIGHT_REAL_BACKEND,
   'Run through LocalBrowserJourneyTest with an isolated backend.',
@@ -19,8 +21,8 @@ test('real backend: manual entry, CSV confirmation, review, reports, export and 
     .selectOption('INCOME');
   await page.getByRole('button', { name: 'Save transaction' }).click();
   await expect(page.getByText('Synthetic income', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Preview CSV', exact: true }).click();
-  await page.getByLabel('CSV statement').setInputFiles({
+  await page.getByRole('button', { name: 'Import statement', exact: true }).click();
+  await page.getByLabel('Statement file').setInputFiles({
     name: 'synthetic.csv',
     mimeType: 'text/csv',
     buffer: Buffer.from('Date,Description,Amount\n2026-11-02,Synthetic cafe,-125.25\n'),
@@ -67,4 +69,45 @@ test('real backend: manual entry, CSV confirmation, review, reports, export and 
   await page.getByLabel('Type DELETE MY LOCAL DATA').fill('DELETE MY LOCAL DATA');
   await page.getByRole('button', { name: 'Permanently reset my workspace' }).click();
   await expect(page.getByText('No transactions found')).toBeVisible();
+});
+
+test('real backend: XLS import, repeated upload and exact report totals', async ({ page }) => {
+  await page.goto('/');
+  async function upload() {
+    await page.getByRole('button', { name: 'Import statement', exact: true }).click();
+    await page
+      .getByLabel('Statement file')
+      .setInputFiles(path.resolve('public/examples/synthetic-bank-report.xls'));
+    await page.getByRole('button', { name: 'Upload for preview' }).click();
+    await page.getByLabel('Account label', { exact: true }).fill('Synthetic XLS account');
+    await expect(page.getByRole('combobox', { name: 'Date column', exact: true })).toHaveValue(
+      'Transaction Date',
+    );
+    await expect(
+      page.getByRole('combobox', { name: 'Description column', exact: true }),
+    ).toHaveValue('Transaction Remarks');
+    await expect(
+      page.getByRole('combobox', { name: 'Debit / withdrawal column', exact: true }),
+    ).toHaveValue('Withdrawal Amount(INR)');
+    await expect(
+      page.getByRole('combobox', { name: 'Credit / deposit column', exact: true }),
+    ).toHaveValue('Deposit Amount(INR)');
+    await page.getByRole('button', { name: 'Validate mapping' }).click();
+    await page.getByRole('checkbox', { name: /I reviewed the inferred/ }).check();
+    await page.getByRole('button', { name: 'Confirm import', exact: true }).click();
+  }
+  await upload();
+  await expect(page.getByText('2 inserted', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await expect(page.getByText(/Synthetic cafe.*continued synthetic narration/s)).toBeVisible();
+  await upload();
+  await expect(page.getByText('0 inserted', { exact: true })).toBeVisible();
+  await expect(page.getByText('2 skipped', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Done', exact: true }).click();
+  await page.getByRole('link', { name: /Dashboard/ }).click();
+  await page.getByLabel('Report from').fill('2026-11-01');
+  await page.getByLabel('Report to').fill('2026-11-30');
+  await page.getByRole('button', { name: 'Update report' }).click();
+  await expect(page.getByText('₹374.75', { exact: true })).toBeVisible();
+  await expect(page.getByText('74.95%', { exact: true })).toBeVisible();
 });

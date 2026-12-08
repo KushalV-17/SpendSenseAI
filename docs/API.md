@@ -160,3 +160,7 @@ Errors use a consistent JSON body with `timestamp`, `status`, `error`, `message`
 - `POST /api/v1/data/reset`: disabled by default (403). With deliberate server opt-in, accepts `{ "backupConfirmed": true, "confirmation": "DELETE MY LOCAL DATA" }`. Both are independently validated. Atomically deletes current-owner ledger, staging/import history/receipts, rules and custom categories; preserves the user, system categories, other owners and schema. Re-import after reset is possible because receipts were deleted.
 
 All local API responses have `Cache-Control: no-store`. Origin, cross-site fetch and Host checks apply even to multipart requests. Local account mode is restricted to numeric loopback startup addresses. These are local browser protections, not real authentication. See [local release and backups](LOCAL_RELEASE.md).
+
+## Excel XLS upload
+
+The existing multipart `POST /api/v1/imports` accepts genuine `.xls` workbooks as well as `.csv`. Preview, column mapping, confirmation, receipts and history keep their current contracts and `CSV_IMPORT` source value. No additional persistence route is introduced. XLS dates are normalized to ISO strings; select `yyyy-MM-dd` for native date cells. Unsupported/ambiguous/encrypted workbooks return a safe 400; size violations return 413. See [XLS limits and precision rules](XLS_IMPORT.md).

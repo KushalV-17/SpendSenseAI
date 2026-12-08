@@ -64,12 +64,12 @@ public class CsvPreviewMapper {
                 if (!seen.add(key)) {
                     status = "DUPLICATE_CANDIDATE";
                     errors.add("Matches an earlier row's date, amount, type and description in this file");
-                } else if (present(mapping.amountColumn())) {
+                } else if (present(mapping.amountColumn()) || BankXlsLayout.matchesHeaders(csv.headers())) {
                     status = "NEEDS_REVIEW";
-                    errors.add("Type inferred from amount sign: negative expense, positive income. Confirm transfers/refunds later");
+                    errors.add(present(mapping.amountColumn())?"Type inferred from amount sign: negative expense, positive income. Confirm transfers/refunds later":"Type inferred from bank debit/credit columns. Review transfers, refunds and other credits before relying on spending or income totals");
                 } else status = "VALID";
             }
-            rows.add(new Row(i + 2, date, description, amount, type, balance,
+            rows.add(new Row(csv.rowNumbers().get(i), date, description, amount, type, balance,
                     reference.isBlank() ? null : reference, status, List.copyOf(errors)));
         }
         return List.copyOf(rows);

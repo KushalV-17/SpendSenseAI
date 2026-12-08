@@ -65,3 +65,7 @@ See the [local setup, verification and backup guide](docs/LOCAL_RELEASE.md), [ar
 ## TypeScript frontend structure
 
 The frontend now uses strict TypeScript, feature-based folders, shared UI/API utilities and colocated tests. `npm --prefix frontend run build` includes type checking. See the [frontend structure and contribution guide](frontend/README.md) for folder ownership, formatting and verification commands.
+
+## Excel XLS statements
+
+**Import statement** supports CSV and genuine binary `.xls` uploads through preview, mapping and explicit confirmation. Download a synthetic XLS sample from the dialog. See [XLS limits, dates and precision](docs/XLS_IMPORT.md); `.xlsx` and HTML files renamed to `.xls` are not supported in this increment.

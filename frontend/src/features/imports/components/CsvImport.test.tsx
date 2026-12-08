@@ -38,7 +38,7 @@ const result = {
 };
 async function upload() {
   await userEvent.upload(
-    screen.getByLabelText('CSV statement'),
+    screen.getByLabelText('Statement file'),
     new File(['Date,Description,Amount\n2026-12-01,Coffee,-25.00'], 'sample.csv', {
       type: 'text/csv',
     }),
@@ -49,7 +49,7 @@ async function upload() {
 it('requires a CSV file and leaves the ledger untouched', async () => {
   render(<CsvImport onClose={() => {}} />);
   await userEvent.click(screen.getByRole('button', { name: 'Upload for preview' }));
-  expect(screen.getByRole('alert')).toHaveTextContent('Choose a .csv file.');
+  expect(screen.getByRole('alert')).toHaveTextContent('Choose a .csv or .xls file.');
   expect(request).not.toHaveBeenCalled();
 });
 it('uploads, maps, shows review messages and cancels the session', async () => {
@@ -209,4 +209,19 @@ it('refreshes the preview and exposes duplicate decisions after a confirmation c
   expect(await screen.findByRole('combobox', { name: 'Decision for row 2' })).toBeInTheDocument();
   expect(screen.getByRole('checkbox', { name: /I reviewed the inferred/ })).not.toBeChecked();
   expect(screen.getByRole('button', { name: 'Confirm import' })).toBeDisabled();
+});
+it('accepts XLS uploads through the existing preview endpoint', async () => {
+  request.mockResolvedValue(session);
+  render(<CsvImport onClose={() => {}} />);
+  const file = new File([new Uint8Array([0xd0, 0xcf, 0x11, 0xe0])], 'statement.xls', {
+    type: 'application/vnd.ms-excel',
+  });
+  await userEvent.upload(screen.getByLabelText('Statement file'), file);
+  await userEvent.click(screen.getByRole('button', { name: 'Upload for preview' }));
+  await screen.findByText('Map your columns');
+  const body = request.mock.calls[0][1]?.body;
+  expect(body).toBeInstanceOf(FormData);
+  if (!(body instanceof FormData)) throw new Error('Expected multipart upload');
+  expect((body.get('file') as File).name).toBe('statement.xls');
+  expect(request.mock.calls[0][0]).toBe('/imports');
 });

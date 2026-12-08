@@ -1,3 +1,4 @@
+import { suggestBankMapping } from '../lib/mapping';
 import type { FormEvent } from 'react';
 import type {
   CsvMapping,
@@ -75,19 +76,22 @@ export default function CsvImport({ onClose, onImported = () => {}, importId = n
   async function upload(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setError('');
-    if (!file || !/\.csv$/i.test(file.name)) {
-      setError('Choose a .csv file.');
+    if (!file || !/\.(csv|xls)$/i.test(file.name)) {
+      setError('Choose a .csv or .xls file.');
       return;
     }
     if (file.size > 1024 * 1024) {
-      setError('CSV files must be at most 1 MiB.');
+      setError('Statement files must be at most 1 MiB.');
       return;
     }
     setBusy(true);
     try {
       const form = new FormData();
       form.append('file', file);
-      setSession(await request<CsvPreview>('/imports', { method: 'POST', body: form }));
+      const uploaded = await request<CsvPreview>('/imports', { method: 'POST', body: form });
+      setSession(uploaded);
+      const suggested = suggestBankMapping(uploaded.headers, uploaded.sampleRows);
+      if (suggested) setMapping((current) => ({ ...current, ...suggested }));
     } catch (e) {
       setError(errorMessage(e));
     } finally {
@@ -213,7 +217,7 @@ export default function CsvImport({ onClose, onImported = () => {}, importId = n
   const rows = preview?.rows.filter((row) => !status || row.status === status) || [];
   return (
     <Modal
-      title={result ? 'Import complete' : 'Preview and import a CSV'}
+      title={result ? 'Import complete' : 'Preview and import a statement'}
       onClose={close}
       busy={busy}
       wide
@@ -250,10 +254,10 @@ export default function CsvImport({ onClose, onImported = () => {}, importId = n
       {!session && !result && (
         <form onSubmit={upload}>
           <label>
-            CSV statement
+            Statement file
             <input
               type="file"
-              accept=".csv,text/csv"
+              accept=".csv,.xls,text/csv,application/vnd.ms-excel"
               disabled={busy}
               onChange={(e) => {
                 setFile(e.target.files?.[0] ?? null);
@@ -265,10 +269,23 @@ export default function CsvImport({ onClose, onImported = () => {}, importId = n
             <a className="sample-link" href="/examples/synthetic-bank.csv" download>
               Download a synthetic sample CSV
             </a>
+            {' · '}
+            <a className="sample-link" href="/examples/synthetic-bank.xls" download>
+              Download a synthetic sample XLS
+            </a>
+            {' · '}
+            <a className="sample-link" href="/examples/synthetic-bank-report.xls" download>
+              Download a synthetic bank-report XLS
+            </a>
           </p>
           <p className="hint">
-            UTF-8 (with optional BOM), comma-separated, header row, up to 1 MiB / 2,000 rows / 50
-            columns. Quoted commas and multiline fields are supported.
+            CSV: UTF-8 (with optional BOM), comma-separated. XLS: one visible data sheet. Plain
+            tables use first-row headers; the supported bank-report profile detects its transaction
+            table below account information and joins wrapped remarks. Up to 1 MiB / 2,000 rows / 50
+            columns. Quoted CSV commas and multiline fields are supported. Excel date cells become
+            YYYY-MM-DD; choose yyyy-MM-dd when mapping those dates. Keep long reference IDs and
+            large amounts as text to preserve precision. XLSX and HTML files renamed to XLS are not
+            supported.
           </p>
           <div className="modal-actions">
             <button type="button" disabled={busy} onClick={close}>
@@ -365,7 +382,7 @@ export default function CsvImport({ onClose, onImported = () => {}, importId = n
             </div>
           </form>
           {preview && (
-            <section aria-label="CSV preview results">
+            <section aria-label="Statement preview results">
               <div className="import-summary" role="status">
                 <strong>{preview.summary.totalRows} total</strong>
                 <span>{preview.summary.validRows} valid</span>
@@ -403,7 +420,7 @@ export default function CsvImport({ onClose, onImported = () => {}, importId = n
                 <table>
                   <thead>
                     <tr>
-                      <th>CSV row</th>
+                      <th>Statement row</th>
                       <th>Date</th>
                       <th>Description</th>
                       <th>Amount (INR)</th>

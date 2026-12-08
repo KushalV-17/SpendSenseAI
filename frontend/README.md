@@ -95,3 +95,7 @@ That test uses a random loopback backend port and frontend port 15173; it verifi
 The build produces `dist/`. A public host would need authentication, HTTPS and a same-origin `/api` route; Vite's development proxy is not shipped in the bundle. Public deployment remains intentionally unconfigured. The UI uses system font fallbacks, with no remote font requests.
 
 Official references: [React with TypeScript](https://react.dev/learn/typescript), [Vite TypeScript support](https://vite.dev/guide/features.html#typescript), [Prettier installation](https://prettier.io/docs/install).
+
+## Excel statements
+
+**Import statement** now accepts `.csv` and genuine Excel 97–2003 `.xls` files. Download either synthetic sample in the dialog, map the columns and confirm only after reviewing the preview. Native Excel date cells become `yyyy-MM-dd`; choose that date format when mapping. Workbooks must contain one visible data sheet. Plain tables use first-row headers without merges/formulas; the supported bank-report profile detects its table below merged account metadata, joins wrapped remarks and suggests mapping. Review inferred debit/credit types before relying on reports. XLSX and disguised HTML files are unsupported. See [XLS requirements and precision rules](../docs/XLS_IMPORT.md).
