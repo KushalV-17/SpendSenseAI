@@ -16,6 +16,6 @@ The provider-independent optional suggestion layer is disabled unless synthetic 
 
 ## Phase 11: local release and destructive operations
 
-Local ownership remains authentication-free, so startup requires a numeric loopback address. Host/Origin/fetch-site checks protect local browser access; they are not authentication. System font fallbacks eliminate remote font fetches. Ledger writes now share the owner lock used by imports/rules/reset, with a consistent owner-before-row lock order.
+Local ownership remains authentication-free, so startup requires a numeric loopback address. Host/Origin/fetch-site checks apply to every request (including paths with matrix parameters) and protect local browser access; they are not authentication. System font fallbacks eliminate remote font fetches. Ledger writes now share the owner lock used by imports/rules/reset, with a consistent owner-before-row lock order.
 
 Ledger export is a versioned, exact-decimal JSON attachment capped at 25,000 rows; larger exports fail visibly and can be split by date. This bounds memory and avoids silently truncated downloads. It is not a full backup: PostgreSQL backups/restoration remain explicit operations. Reset is disabled by default and requires server opt-in, backup assertion and an exact phrase. Reset deletes only owner-scoped data in one transaction and preserves schema/shared data. Real-data deletion and backup restore were not performed in this development run.

@@ -1,6 +1,6 @@
 # Optional Phase 12: remote deployment readiness
 
-Status: **deferred; not deployed or authenticated**. The delivered MVP runs locally with Neon PostgreSQL. The user has not selected a public host, identity provider, production domain or budget. Existing loopback-only safeguards intentionally prevent starting local-account mode on a public address.
+Status: **deferred; not deployed or authenticated**. The delivered MVP runs locally with Neon PostgreSQL. The user explicitly chose to keep the completed MVP local and AI disabled. No public host, identity provider, production domain or budget is selected. Existing loopback-only safeguards intentionally prevent starting local-account mode on a public address.
 
 Before public hosting, replace LocalUserProvider with a session-derived identity and add real authentication. Verify ownership on every ledger, import, rule, report, suggestion and data-management endpoint. Add secure/HttpOnly/SameSite cookies, CSRF protection, logout/session expiry, login throttling and access-control regression tests. Adapt the local Origin/Host guard only after that work; do not simply remove the loopback restriction to deploy the current build.
 

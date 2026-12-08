@@ -44,6 +44,11 @@ class LocalReleaseIntegrationTest {
   mvc.perform(get("/api/v1/data/status").header("Origin","http://127.0.0.1:5173")).andExpect(status().isOk()).andExpect(header().string("X-Content-Type-Options","nosniff"));
   assertTrue(transactions.findById(row.getId()).isPresent());
  }
+ @Test void pathParametersCannotBypassLocalAccessChecks()throws Exception{
+  mvc.perform(get("/api;ignored/v1/data/export").header("Origin","https://evil.example")).andExpect(status().isForbidden());
+  mvc.perform(get("/api;ignored/v1/data/export").with(req->{req.setServerName("rebound.example");return req;})).andExpect(status().isForbidden());
+  mvc.perform(get("/actuator;ignored/health").header("Sec-Fetch-Site","cross-site")).andExpect(status().isForbidden());
+ }
  @Test void resetRequiresExactBackupConfirmationAndPreservesOthers()throws Exception{
   var batch=batches.saveAndFlush(new ImportBatch(owner,"synthetic.csv","0".repeat(64),"[\"a\",\"b\"]",1,Instant.now().plusSeconds(1800)));staging.saveAndFlush(new ImportStagingRow(batch,2,"[\"1\",\"2\"]"));
   Category shared=categories.saveAndFlush(new Category(null,"Shared "+UUID.randomUUID(),CategoryType.BOTH));

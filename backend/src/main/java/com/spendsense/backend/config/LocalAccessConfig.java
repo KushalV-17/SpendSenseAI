@@ -19,12 +19,11 @@ public class LocalAccessConfig {
     @Bean @Order(0) OncePerRequestFilter localAccessFilter(){return new OncePerRequestFilter(){
         @Override protected void doFilterInternal(HttpServletRequest req,HttpServletResponse res,FilterChain chain)throws ServletException,IOException{
             res.setHeader("Cache-Control","no-store");res.setHeader("X-Content-Type-Options","nosniff");res.setHeader("Referrer-Policy","no-referrer");res.setHeader("X-Frame-Options","DENY");
-            if(req.getRequestURI().startsWith("/api/")||req.getRequestURI().equals("/health")){
-                if(!safeHost(req.getServerName())){reject(res);return;}
-                String origin=req.getHeader("Origin");
-                // Browser requests from other sites, including HTML multipart forms, never reach local-owner APIs.
-                if("cross-site".equals(req.getHeader("Sec-Fetch-Site"))||(origin!=null&&!allowedOrigin(origin,req))){reject(res);return;}
-            }
+            // Check every request: raw path prefixes differ from MVC matrix-parameter routing.
+            if(!safeHost(req.getServerName())){reject(res);return;}
+            String origin=req.getHeader("Origin");
+            // Browser requests from other sites, including HTML multipart forms, never reach local-owner APIs.
+            if("cross-site".equals(req.getHeader("Sec-Fetch-Site"))||(origin!=null&&!allowedOrigin(origin,req))){reject(res);return;}
             chain.doFilter(req,res);
         }
     };}

@@ -20,22 +20,22 @@ Verified: backend clean verify passed 88 tests (87 passed, one PostgreSQL-only s
 
 ## Phase 11: verified local release
 
-Implemented owner-scoped exact JSON ledger export with explicit download limits; opt-in transactional reset with backup/typed confirmation and rollback; shared owner locking for ledger mutations; numeric-loopback startup restriction; local Host/Origin/fetch-site checks and no-store headers. Removed remote font requests, reviewed CSV limits/retention/logging, and documented startup, private backups/restoration, privacy and remote-deployment prerequisites. No new migration or real-data reset was performed.
+Implemented owner-scoped exact JSON ledger export with explicit download limits; opt-in transactional reset with backup/typed confirmation and rollback; shared owner locking for ledger mutations; numeric-loopback startup restriction; local Host/Origin/fetch-site checks and no-store headers. Removed remote font requests, reviewed CSV limits/retention/logging, and documented startup, private backups/restoration, privacy and remote-deployment prerequisites. No new migration or real-data reset was performed. PR review identified a matrix-parameter path bypass in the initial guard; it was reproduced (200 instead of 403), fixed by checking every request, and verified with a regression test.
 
 Final evidence:
 
-- Backend clean verify: 98 tests, 95 passed, zero failures/errors, three opt-in skips (PostgreSQL snapshot, synthetic load, real browser journey).
-- Separate PostgreSQL 16 run: all 18 reporting/release/load tests passed, including the snapshot and synthetic load checks. Temporary cluster stopped afterward.
+- Backend clean verify: 99 tests, 96 passed, zero failures/errors, three opt-in skips (PostgreSQL snapshot, synthetic load, real browser journey).
+- Separate PostgreSQL 16 run: all 19 reporting/release/load tests passed, including the snapshot and synthetic load checks. Temporary cluster stopped afterward.
 - Separate real Chrome to Spring Boot/H2 journey: passed manual entry, CSV confirmation, category review, reports, JSON download and reset of isolated test data. Test server closed afterward.
 - Frontend unit/component suite: 35 tests passed; production build passed.
 - Browser regression: 10 desktop/mobile scenarios passed; the two real-backend project entries are deliberately skipped in fixture mode and covered by the separate real journey on desktop.
 - Credential-pattern scan found only the documented placeholder JDBC example; no tracked ignored secret/build paths. Application logs include failure class/outcome metadata without record payloads.
-- 10,000 synthetic PostgreSQL rows: exact expected totals verified over 20 warmed overview runs; median 13 ms, p95 21 ms, max 84 ms. This is a local serial check, not a production capacity claim.
+- 10,000 synthetic PostgreSQL rows: exact expected totals verified over 20 warmed overview runs; median 5 ms, p95 5 ms, max 6 ms. This is a local serial check, not a production capacity claim.
 
 The local MVP implementation and automated acceptance are complete. Owner hands-on acceptance and a real database backup/restore drill remain owner actions. Data export is not a full database backup. See [verification](VERIFICATION.md) and [local release](LOCAL_RELEASE.md) for scope and reproduction.
 
 ## Optional Phase 12: deferred, not deployed
 
-Architecture/release documentation and synthetic portfolio screenshots are available. Public hosting, real authentication, identity/hosting choice, HTTPS/secrets, remote backup drills and production acceptance are not implemented or claimed. A real AI adapter also awaits provider/budget selection. The current build intentionally cannot expose local-account mode on a public bind address. Future SMS/bank/payment/investment features are outside this MVP.
+Architecture/release documentation and synthetic portfolio screenshots are available. Public hosting, real authentication, HTTPS/secrets, remote backup drills and production acceptance are not implemented or claimed. The owner explicitly chose to keep the completed MVP local and AI disabled. A real AI adapter also awaits provider/budget selection. The current build intentionally cannot expose local-account mode on a public bind address. Future SMS/bank/payment/investment features are outside this MVP.
 
 Local account mode is unauthenticated and must stay bound to loopback. Neon remains PostgreSQL only. Do not run destructive reset operations on the existing database during development.
